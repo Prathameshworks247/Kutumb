@@ -1,3 +1,10 @@
 .agents/skills/
 .claude/
 node_modules/
+.env
+.env.local
+__pycache__/
+.venv/
+.pytest_cache/
+agent/voices.json
+agent/samples/
