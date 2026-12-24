@@ -32,7 +32,7 @@ LANGUAGES = frozenset(
 )
 STT_RATE = 16000
 TTS_RATE = 24000
-SILENCE_MS = 600
+SILENCE_MS = 400  # 300 split sentences in testing
 PING_SECONDS = 20
 RECV_TIMEOUT = 10
 

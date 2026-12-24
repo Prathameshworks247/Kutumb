@@ -103,18 +103,20 @@ mic track → resample 16 kHz → STT socket → final text
 
 ### Latency
 
-Measured on 25 Dec 2026 from a laptop, English into Hindi, Marathi and Tamil, one 200-character passage:
+Measured on 25 Dec 2026 from a laptop, with short sentences on warm connections:
 
-| Stage | Time |
+| Stage | Median |
 |---|---|
-| End of speech to transcript, including the 600 ms pause | 1.0 s |
-| Translation | 0.9-1.0 s |
-| First cloned audio, reused socket (new socket) | 0.3-0.6 s (0.9-1.5 s) |
-| **Total** | **about 2.5 s** |
+| End of speech to transcript, including the 400 ms pause | 0.43 s |
+| Translation, English to Hindi | 0.58 s |
+| First cloned audio, reused socket (0.9 s on a new one) | 0.46 s |
+| **Total** | **about 1.5 s** |
+
+Long passages take longer: a 200-character one needed about 1 s to translate. LiveKit's own delivery time is not included.
 
 **Translations can run longer than the original.** A 20 s English recording became about 29 s of Hindi and 22 s of Marathi, so someone talking without a break will outrun their Hindi translation. Sarvam's `pace` setting can speed speech up; try it in Phase 1. Synthesis also runs only slightly faster than playback, so there is little slack.
 
-The biggest setting we control is `silence_duration_ms` (default 1000). Start at 600: lower is faster but cuts sentences in half, which hurts translation. The agent logs a timestamp for every stage of each sentence.
+The biggest setting we control is `silence_duration_ms`. We use 400: 600 added 0.2 s, and 300 cut a sentence in half, which hurts translation. The agent logs a timestamp for every stage of each sentence.
 
 ## 4. Call lifecycle
 
