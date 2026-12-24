@@ -3,9 +3,11 @@
 import asyncio
 import base64
 import logging
+import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 
+import certifi
 from sarvamai import (
     AsyncSarvamAI,
     AudioOutput,
@@ -34,7 +36,15 @@ SILENCE_MS = 600
 PING_SECONDS = 20
 RECV_TIMEOUT = 10
 
+# Python from python.org has no root certificates, so WebSockets can't verify Sarvam without this.
+os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+
 _connect_gate = asyncio.Lock()
+
+
+def make_client() -> AsyncSarvamAI:
+    # The SDK reads SARVAM_API_KEY when it is imported, which is before .env is loaded.
+    return AsyncSarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 
 
 async def _space_connections() -> None:

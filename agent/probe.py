@@ -21,6 +21,8 @@ from sarvamai import AsyncSarvamAI
 import sarvam
 
 HERE = Path(__file__).parent
+# Without this, silence at the end of the recording counts as delay.
+TRIM_END = "areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"
 
 
 async def voice_for(client: AsyncSarvamAI, user: str, sample: Path, lang: str) -> str:
@@ -38,7 +40,7 @@ async def voice_for(client: AsyncSarvamAI, user: str, sample: Path, lang: str) -
 async def transcribe(client: AsyncSarvamAI, sample: Path, lang: str) -> tuple[str, float]:
     """Plays the file at real speed, as a call would, so the timing is honest."""
     pcm = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", sample, "-f", "s16le", "-ac", "1", "-ar", str(sarvam.STT_RATE), "-"],
+        ["ffmpeg", "-v", "error", "-i", sample, "-af", TRIM_END, "-f", "s16le", "-ac", "1", "-ar", str(sarvam.STT_RATE), "-"],
         check=True, capture_output=True,
     ).stdout
     chunk = sarvam.STT_RATE // 5  # 100 ms
@@ -76,6 +78,37 @@ async def transcribe(client: AsyncSarvamAI, sample: Path, lang: str) -> tuple[st
     return " ".join(sentences), last_final - speech_ended
 
 
+async def speak(client: AsyncSarvamAI, voice_id: str, text: str, source: str, lang: str, sample: Path) -> None:
+    lines = [f"\n== {lang}"]
+    start = time.monotonic()
+    translation = await sarvam.translate(client, text, source, lang)
+    lines.append(f"translation ({time.monotonic() - start:.2f}s): {translation}")
+    if sarvam.translate_model(source, lang)["model"] != "sarvam-translate:v1":
+        formal = await client.text.translate(
+            input=text, source_language_code=source, target_language_code=lang, model="sarvam-translate:v1", mode="formal"
+        )
+        lines.append(f"formal model, to compare: {formal.translated_text}")
+
+    voice = sarvam.CloneVoice(client, voice_id, lang)
+    # The second pass reuses the socket, which is what most sentences in a call get.
+    for attempt in ("new socket", "reused socket"):
+        start, first, pcm = time.monotonic(), 0.0, b""
+        async for part in voice.say(translation):
+            first = first or time.monotonic() - start
+            pcm += part
+        lines.append(
+            f"voice, {attempt}: first audio {first:.2f}s, all {time.monotonic() - start:.2f}s, "
+            f"plays for {len(pcm) / 2 / sarvam.TTS_RATE:.1f}s"
+        )
+    await voice.close()
+    out = sample.with_name(f"{sample.stem}.{lang}.wav")
+    with wave.open(str(out), "wb") as file:
+        file.setparams((1, 2, sarvam.TTS_RATE, 0, "NONE", ""))
+        file.writeframes(pcm)
+    lines.append(f"saved {out}")
+    print("\n".join(lines), flush=True)
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("sample", type=Path)
@@ -84,46 +117,15 @@ async def main() -> None:
     parser.add_argument("--to", nargs="+", required=True, choices=sorted(sarvam.LANGUAGES))
     args = parser.parse_args()
     load_dotenv(HERE / ".env")
-    client = AsyncSarvamAI()
+    client = sarvam.make_client()
 
     voice_id = await voice_for(client, args.user, args.sample, args.source)
     text, stt_seconds = await transcribe(client, args.sample, args.source)
     if not text:
         raise SystemExit("Sarvam heard no speech in that file.")
-    print(f"\nheard ({args.source}, {stt_seconds:.2f}s after speech ended):\n  {text}")
+    print(f"heard ({args.source}, {stt_seconds:.2f}s after speech ended): {text}", flush=True)
 
-    for lang in args.to:
-        for name in ("everyday", "formal"):
-            options = (
-                sarvam.translate_model(args.source, lang)
-                if name == "everyday"
-                else {"model": "sarvam-translate:v1", "mode": "formal"}
-            )
-            start = time.monotonic()
-            try:
-                answer = await client.text.translate(
-                    input=text, source_language_code=args.source, target_language_code=lang, **options
-                )
-            except Exception as error:
-                print(f"\n{lang} {options['model']}: FAILED {error}")
-                continue
-            print(f"\n{lang} {options['model']} ({time.monotonic() - start:.2f}s):\n  {answer.translated_text}")
-            if name == "formal":
-                continue
-            voice = sarvam.CloneVoice(client, voice_id, lang)
-            # The second pass reuses the socket, which is what most sentences in a call get.
-            for attempt in ("new socket", "reused socket"):
-                start, first, pcm = time.monotonic(), None, b""
-                async for part in voice.say(answer.translated_text):
-                    first = first or time.monotonic() - start
-                    pcm += part
-                print(f"  voice, {attempt}: first audio {first or 0:.2f}s, {len(pcm) / 2 / sarvam.TTS_RATE:.1f}s long")
-            await voice.close()
-            out = args.sample.with_name(f"{args.sample.stem}.{lang}.wav")
-            with wave.open(str(out), "wb") as file:
-                file.setparams((1, 2, sarvam.TTS_RATE, 0, "NONE", ""))
-                file.writeframes(pcm)
-            print(f"  saved {out}")
+    await asyncio.gather(*(speak(client, voice_id, text, args.source, lang, args.sample) for lang in args.to))
 
 
 if __name__ == "__main__":

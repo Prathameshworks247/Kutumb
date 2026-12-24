@@ -13,7 +13,7 @@ from livekit.agents import AgentServer, AutoSubscribe, JobContext, cli
 from sarvamai import AsyncSarvamAI
 
 from pipeline import SpeakerPipeline
-from sarvam import LANGUAGES, STT_RATE, TTS_RATE
+from sarvam import LANGUAGES, STT_RATE, TTS_RATE, make_client
 
 load_dotenv(Path(__file__).parent / ".env")
 log = logging.getLogger("kutumb.agent")
@@ -151,7 +151,7 @@ class Call:
 
 @server.rtc_session(agent_name="kutumb")
 async def entrypoint(ctx: JobContext) -> None:
-    call = Call(ctx.room, AsyncSarvamAI())
+    call = Call(ctx.room, make_client())
     ctx.add_shutdown_callback(call.close)
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
     call.watch()

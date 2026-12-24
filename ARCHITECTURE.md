@@ -53,7 +53,7 @@ There are three deployables. Each has one job:
 | 2 | **One translated track per (speaker, target bubble)**, named `tr:{speaker}:{lang}` | Two people can talk at once without queuing behind each other, and the UI knows whose voice is playing. |
 | 3 | **Translate once per bubble, not per listener** | Cost and API calls grow with languages, not people. |
 | 4 | **The agent uses the `sarvamai` SDK directly**, with `livekit.rtc` for audio | There is no conversational bot, so `AgentSession` doesn't fit. Voice cloning needs this SDK anyway, and its STT socket can switch language mid-call. |
-| 5 | **`mayura:v1` in `modern-colloquial` mode; `sarvam-translate:v1` when either side is Assamese** | Sarvam Translate only offers formal register, which sounds stiff between relatives. Mayura doesn't cover Assamese. Mayura between two Indian languages, e.g. Marathi to Tamil: **(verify)**. |
+| 5 | **`mayura:v1` in `modern-colloquial` mode; `sarvam-translate:v1` when either side is Assamese** | Sarvam Translate only offers formal register, which sounds stiff between relatives. Mayura doesn't cover Assamese. Marathi to Tamil works directly. |
 | 6 | **Voice ids stay in a private table that the agent reads by user id** | LiveKit attributes are visible to everyone in the room. |
 | 7 | **The family page polls for a live call every 5 s** | Enough for a banner. Move to Supabase Realtime if it feels slow. |
 
@@ -103,7 +103,16 @@ mic track → resample 16 kHz → STT socket → final text
 
 ### Latency
 
-Sarvam's own dubbing sample reports under 2 s from pause to playback with a saved voice, using non-streaming synthesis. We stream synthesis, so that is a sensible target, not a promise.
+Measured on 25 Dec 2026 from a laptop, English into Hindi, Marathi and Tamil, one 200-character passage:
+
+| Stage | Time |
+|---|---|
+| End of speech to transcript, including the 600 ms pause | 1.0 s |
+| Translation | 0.9-1.0 s |
+| First cloned audio, reused socket (new socket) | 0.3-0.6 s (0.9-1.5 s) |
+| **Total** | **about 2.5 s** |
+
+**Translations can run longer than the original.** A 20 s English recording became about 29 s of Hindi and 22 s of Marathi, so someone talking without a break will outrun their Hindi translation. Sarvam's `pace` setting can speed speech up; try it in Phase 1. Synthesis also runs only slightly faster than playback, so there is little slack.
 
 The biggest setting we control is `silence_duration_ms` (default 1000). Start at 600: lower is faster but cuts sentences in half, which hurts translation. The agent logs a timestamp for every stage of each sentence.
 
@@ -195,7 +204,7 @@ Every route checks the session, then family membership, then does its work.
 
 | Failure | What happens |
 |---|---|
-| Clone fails before any audio | Say that sentence in a Bulbul stock voice. For Assamese, transcript only unless Bulbul supports it **(verify)**. |
+| Clone fails before any audio | Say that sentence in a Bulbul stock voice. For Assamese, transcript only, because Bulbul doesn't speak it. |
 | Clone fails partway | Drop the rest, reconnect, carry on. Don't replay half a sentence. |
 | Translate fails | Retry once, then show the original text in the transcript |
 | STT socket drops | Reconnect with backoff. The current sentence is lost. |

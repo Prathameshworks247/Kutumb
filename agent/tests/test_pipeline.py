@@ -163,3 +163,9 @@ async def test_moving_bubble_changes_the_language_heard(fake):
 def test_assamese_uses_the_only_model_that_speaks_it():
     assert sarvam.translate_model("mr-IN", "ta-IN")["model"] == "mayura:v1"
     assert sarvam.translate_model("as-IN", "ta-IN")["model"] == "sarvam-translate:v1"
+
+
+def test_key_loaded_after_import_is_used(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "from-dotenv")
+    headers = sarvam.make_client()._client_wrapper.get_headers()
+    assert "from-dotenv" in headers.values()
