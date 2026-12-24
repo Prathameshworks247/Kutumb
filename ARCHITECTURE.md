@@ -112,7 +112,7 @@ Measured on 25 Dec 2026 from a laptop, with short sentences on warm connections:
 | First cloned audio, reused socket (0.9 s on a new one) | 0.46 s |
 | **Total** | **about 1.5 s** |
 
-Long passages take longer: a 200-character one needed about 1 s to translate. LiveKit's own delivery time is not included.
+Long passages take longer: a 200-character one needed about 1 s to translate. In a browser call through LiveKit Cloud, from the speaker going quiet to the listener hearing the translation, it was **2.8 s for the first sentence and 2.2 s for the next**, with the agent on a laptop. Next to try: running the agent in Mumbai.
 
 **Translations can run longer than the original.** A 20 s English recording became about 29 s of Hindi and 22 s of Marathi, so someone talking without a break will outrun their Hindi translation. Sarvam's `pace` setting can speed speech up; try it in Phase 1. Synthesis also runs only slightly faster than playback, so there is little slack.
 

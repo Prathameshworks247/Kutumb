@@ -1,5 +1,7 @@
 """Kutumb translation agent. One job per call. Run: uv run agent.py dev"""
 
+import certs  # noqa: F401, I001  must come first
+
 import asyncio
 import contextlib
 import json
@@ -17,6 +19,9 @@ from sarvam import LANGUAGES, STT_RATE, TTS_RATE, make_client
 
 load_dotenv(Path(__file__).parent / ".env")
 log = logging.getLogger("kutumb.agent")
+
+# Sarvam sends speech barely faster than it plays, so hold 150 ms back to cover hiccups.
+HEAD_START = int(TTS_RATE * 2 * 0.15)
 
 server = AgentServer()
 
@@ -66,25 +71,37 @@ class Call:
         message = {"speakerId": speaker, "state": state}
         await self._room.local_participant.publish_data(json.dumps(message), topic="status")
 
+    async def open_track(self, speaker: str, lang: str) -> None:
+        if (speaker, lang) in self._outputs:
+            return
+        source = rtc.AudioSource(TTS_RATE, 1)
+        track = rtc.LocalAudioTrack.create_audio_track(f"tr:{speaker}:{lang}", source)
+        publication = await self._room.local_participant.publish_track(track)
+        self._outputs[speaker, lang] = source
+        # Until someone subscribes, audio goes nowhere and the first words are lost.
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(publication.wait_for_subscription(), 2)
+
     async def play(self, speaker: str, lang: str, audio: AsyncIterator[bytes]) -> None:
-        source = self._outputs.get((speaker, lang))
-        if source is None:
-            source = rtc.AudioSource(TTS_RATE, 1)
-            track = rtc.LocalAudioTrack.create_audio_track(f"tr:{speaker}:{lang}", source)
-            publication = await self._room.local_participant.publish_track(track)
-            self._outputs[speaker, lang] = source
-            # Until someone subscribes, audio goes nowhere and the first words are lost.
-            with contextlib.suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(publication.wait_for_subscription(), 2)
-        odd = b""  # network chunks can split a 16-bit sample
+        await self.open_track(speaker, lang)
+        source = self._outputs[speaker, lang]
+        held, started = b"", False
         async for chunk in audio:
-            pcm = odd + chunk
-            cut = len(pcm) - len(pcm) % 2
-            pcm, odd = pcm[:cut], pcm[cut:]
-            for start in range(0, len(pcm), TTS_RATE // 5):  # 100 ms
-                piece = pcm[start : start + TTS_RATE // 5]
-                await source.capture_frame(rtc.AudioFrame(piece, TTS_RATE, 1, len(piece) // 2))
+            held += chunk
+            if not started and len(held) < HEAD_START:
+                continue
+            started = True
+            cut = len(held) - len(held) % 2  # network chunks can split a 16-bit sample
+            await self._push(source, held[:cut])
+            held = held[cut:]
+        await self._push(source, held[: len(held) - len(held) % 2])
         await source.wait_for_playout()
+
+    @staticmethod
+    async def _push(source: rtc.AudioSource, pcm: bytes) -> None:
+        for start in range(0, len(pcm), TTS_RATE // 5):  # 100 ms
+            piece = pcm[start : start + TTS_RATE // 5]
+            await source.capture_frame(rtc.AudioFrame(piece, TTS_RATE, 1, len(piece) // 2))
 
     # What LiveKit calls
 
@@ -92,6 +109,7 @@ class Call:
         self._room.on("track_subscribed", lambda track, _, person: self._start(track, person))
         self._room.on("track_unsubscribed", lambda _track, _, person: self._spawn(self._stop(person.identity)))
         self._room.on("participant_attributes_changed", self._attributes_changed)
+        self._room.on("participant_connected", lambda _: self._prepare())
         for person in self._people():
             for publication in person.track_publications.values():
                 if publication.track:
@@ -108,6 +126,12 @@ class Call:
             log.warning("%s has no cloned voice, using a stock one", person.identity)
         pipeline = SpeakerPipeline(self._client, self, person.identity, lang, voice_id)
         self._speakers[person.identity] = pipeline, asyncio.create_task(self._listen(track, pipeline))
+
+        self._prepare()
+
+    def _prepare(self) -> None:
+        for pipeline, _ in self._speakers.values():
+            pipeline.prepare()
 
     async def _listen(self, track: rtc.Track, pipeline: SpeakerPipeline) -> None:
         # Holds 5 s, enough to keep the first words while speech to text connects.
@@ -126,11 +150,16 @@ class Call:
         if "bubble" not in changed or lang is None:
             return
         if person.identity in self._speakers:
-            self._spawn(self._speakers[person.identity][0].set_language(lang))
+            self._spawn(self._move(self._speakers[person.identity][0], lang))
         elif isinstance(person, rtc.RemoteParticipant):  # their mic may have arrived before their bubble
             for publication in person.track_publications.values():
                 if publication.track:
                     self._start(publication.track, person)
+        self._prepare()
+
+    async def _move(self, pipeline: SpeakerPipeline, lang: str) -> None:
+        await pipeline.set_language(lang)
+        self._prepare()
 
     async def _stop(self, identity: str) -> None:
         pipeline, listening = self._speakers.pop(identity, (None, None))

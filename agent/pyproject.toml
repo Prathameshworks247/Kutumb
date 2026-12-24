@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
   "certifi",
+  "httpx",
   "livekit-agents>=1.9,<2",
   "python-dotenv",
   "sarvamai>=0.1.51",

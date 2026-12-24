@@ -26,6 +26,8 @@ class Room(Protocol):
 
     async def send_status(self, speaker: str, state: str) -> None: ...
 
+    async def open_track(self, speaker: str, lang: str) -> None: ...
+
     async def play(self, speaker: str, lang: str, audio: AsyncIterator[bytes]) -> None: ...
 
 
@@ -71,12 +73,21 @@ class SpeakerPipeline:
             translation.add_done_callback(lambda t: t.cancelled() or t.exception())
             self._enqueue(lang, Sentence(text, source, translation, sentence_id, now))
 
-    def _enqueue(self, lang: str, sentence: Sentence) -> None:
+    def prepare(self) -> None:
+        """Gets ready to speak to every bubble in the call, before anyone says anything."""
+        for lang in self._room.bubbles() - {self._lang}:
+            self._lane(lang)
+
+    def _lane(self, lang: str) -> Lane:
         lane = self._lanes.get(lang)
         if lane is None:
             voice = sarvam.CloneVoice(self._client, self._voice_id, lang) if self._voice_id else None
             lane = self._lanes[lang] = Lane(voice)
             lane.task = asyncio.create_task(self._work(lang, lane))
+        return lane
+
+    def _enqueue(self, lang: str, sentence: Sentence) -> None:
+        lane = self._lane(lang)
         lane.waiting.append(sentence)
         audible = [s for s in lane.waiting if not s.silent]
         if len(audible) > MAX_BACKLOG:
@@ -87,6 +98,11 @@ class SpeakerPipeline:
             self._spawn(self._room.send_status(self._speaker, "translating"))
 
     async def _work(self, lang: str, lane: Lane) -> None:
+        await asyncio.gather(
+            self._room.open_track(self._speaker, lang),
+            *([lane.voice.warm_up()] if lane.voice else []),
+            return_exceptions=True,  # each is tried again when there is something to say
+        )
         while True:
             while not lane.waiting:
                 lane.wake.clear()

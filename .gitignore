@@ -8,3 +8,5 @@ __pycache__/
 .pytest_cache/
 agent/voices.json
 agent/samples/
+agent/.env.example
+agent/.env

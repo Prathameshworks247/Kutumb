@@ -15,6 +15,7 @@ class FakeRoom:
         self.transcripts: list[tuple[str, str]] = []
         self.statuses: list[str] = []
         self.heard: list[tuple[str, int]] = []
+        self.tracks: list[str] = []
         self.gate = asyncio.Event()
         self.gate.set()
 
@@ -26,6 +27,9 @@ class FakeRoom:
 
     async def send_status(self, speaker, state):
         self.statuses.append(state)
+
+    async def open_track(self, speaker, lang):
+        self.tracks.append(lang)
 
     async def play(self, speaker, lang, audio):
         total = 0
@@ -63,6 +67,17 @@ async def test_translates_once_per_other_bubble(fake, start):
     assert sorted(fake.spoken) == [("en-IN", "[en-IN] namaskar"), ("hi-IN", "[hi-IN] namaskar")]
     assert ("mr-IN", "namaskar") in room.transcripts
     await until(lambda: room.statuses == ["translating", "idle"])
+
+
+async def test_connects_before_anyone_speaks_and_only_once(fake, start):
+    room = FakeRoom("mr-IN", "en-IN")
+    pipeline = start(room)
+    pipeline.prepare()
+    pipeline.prepare()
+    await until(lambda: fake.clone_connections == 1 and room.tracks == ["en-IN"])
+    pipeline.on_sentence("namaskar")
+    await until(lambda: room.heard)
+    assert fake.clone_connections == 1
 
 
 async def test_one_language_call_costs_nothing(fake, start):

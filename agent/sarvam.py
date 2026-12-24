@@ -1,5 +1,7 @@
 """Everything that talks to Sarvam: speech to text, translation, cloned speech."""
 
+import certs  # noqa: F401, I001  must come first
+
 import asyncio
 import base64
 import logging
@@ -7,7 +9,7 @@ import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 
-import certifi
+import httpx
 from sarvamai import (
     AsyncSarvamAI,
     AudioOutput,
@@ -36,15 +38,14 @@ SILENCE_MS = 400  # 300 split sentences in testing
 PING_SECONDS = 20
 RECV_TIMEOUT = 10
 
-# Python from python.org has no root certificates, so WebSockets can't verify Sarvam without this.
-os.environ.setdefault("SSL_CERT_FILE", certifi.where())
-
 _connect_gate = asyncio.Lock()
 
 
 def make_client() -> AsyncSarvamAI:
     # The SDK reads SARVAM_API_KEY when it is imported, which is before .env is loaded.
-    return AsyncSarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
+    # By default idle connections close after 5 s, so most sentences would pay to reconnect.
+    http = httpx.AsyncClient(timeout=60, limits=httpx.Limits(keepalive_expiry=300))
+    return AsyncSarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"], httpx_client=http)
 
 
 async def _space_connections() -> None:
@@ -93,6 +94,14 @@ class CloneVoice:
     def __init__(self, client: AsyncSarvamAI, voice_id: str, lang: str):
         self._client, self._voice_id, self._lang = client, voice_id, lang
         self._context = self._ws = None
+
+    async def warm_up(self) -> None:
+        """Connects early so the first sentence doesn't wait. Must finish before say() is called."""
+        try:
+            await self._open()
+        except Exception as error:
+            log.warning("could not connect early: %s", error)
+            await self.close()
 
     async def _open(self) -> None:
         await _space_connections()
