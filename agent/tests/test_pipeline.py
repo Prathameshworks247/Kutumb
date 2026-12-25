@@ -173,6 +173,14 @@ async def test_speech_to_text_survives_a_dropped_socket(fake):
     assert fake.stt_languages == ["or-IN", "or-IN"]
 
 
+async def test_speech_to_text_stops_when_the_microphone_is_gone(fake):
+    async def ended():
+        raise StopAsyncIteration
+
+    await asyncio.wait_for(sarvam.SpeechToText(fake.sdk, "hi-IN", print).run(ended), 3)
+    assert len(fake.stt_languages) == 1
+
+
 async def test_moving_bubble_changes_the_language_heard(fake):
     _, _, stt, task = await listen(fake, "mr-IN", [])
     await until(lambda: fake.stt_languages)

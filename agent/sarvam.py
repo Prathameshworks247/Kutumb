@@ -164,7 +164,7 @@ class CloneVoice:
 
 
 class SpeechToText:
-    """Streams one speaker's audio and reports each finished sentence, reconnecting as needed."""
+    """Streams one speaker's audio until it ends and reports each finished sentence, reconnecting as needed."""
 
     def __init__(self, client: AsyncSarvamAI, lang: str, on_final: Callable[[str], None]):
         self._client, self._lang, self._on_final = client, lang, on_final
@@ -198,6 +198,8 @@ class SpeechToText:
                     if lang != self._lang:  # moved while we were connecting
                         await self.set_language(self._lang)
                     await self._stream(ws, audio)
+            except StopAsyncIteration:  # their microphone is gone, not the connection
+                return
             except Exception as error:
                 log.warning("speech to text dropped (%s), reconnecting in %ss", error, delay)
             finally:
