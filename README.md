@@ -25,6 +25,20 @@ cd web && npm install && npm run dev      # http://localhost:3000
 ```
 
 Join with the name you gave `probe.py --user` to speak in that cloned voice. Any other name gets a stock voice.
-Browsers only allow the microphone on localhost or https, so a second device needs the page deployed.
+Browsers only allow the microphone on localhost or https, so a second device needs the deployed page.
+
+While the agent is deployed, don't also run `agent.py dev` with the same LiveKit keys: calls go to either one.
+
+## Deploy
+
+The agent runs on LiveKit Cloud in Mumbai and the page on Vercel. With the [LiveKit CLI](https://docs.livekit.io/reference/developer-tools/livekit-cli/):
+
+```bash
+cd agent && lk cloud auth                                    # once
+lk agent deploy --secret-mount ./voices.json                 # rerun after probe.py saves a new voice
+cd web && npx vercel deploy --prod
+```
+
+The deployed agent needs `SARVAM_API_KEY` as a secret. The page needs the four variables in `web/.env.example`.
 
 `npm test` in `web/` checks who hears what.
