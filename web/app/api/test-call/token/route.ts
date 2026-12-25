@@ -1,4 +1,5 @@
-import { AccessToken, RoomAgentDispatch, RoomConfiguration, TrackSource } from "livekit-server-sdk";
+import { AccessToken, RoomAgentDispatch, RoomServiceClient } from "livekit-server-sdk";
+import { loadCall, MAX_PEOPLE, permissions, ROOM } from "@/lib/call-server";
 import { isLanguage } from "@/lib/languages";
 
 // shortcut: a shared code instead of accounts, until sign-in and families exist.
@@ -17,21 +18,29 @@ export async function POST(request: Request) {
   }
   if (!isLanguage(body.language)) return Response.json({ error: "Pick a language." }, { status: 400 });
 
+  const service = new RoomServiceClient(LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+  const { state, people } = await loadCall(service);
+  if (people.some((p) => p.identity === name)) {
+    return Response.json({ error: `${name} is already in this call. Use another name.` }, { status: 409 });
+  }
+  if (people.length >= MAX_PEOPLE) {
+    return Response.json({ error: `This call is full (${MAX_PEOPLE} people).` }, { status: 409 });
+  }
+
+  // The first person starts the call and picks their own bubble. Others wait, unless they are coming back.
+  let bubble = state.bubbles[name];
+  if (people.length === 0) {
+    bubble = body.language;
+    await service.createRoom({ name: ROOM, agents: [new RoomAgentDispatch({ agentName: "kutumb" })] });
+    await service.updateRoomMetadata(ROOM, JSON.stringify({ host: name, bubbles: { [name]: bubble } }));
+  }
+
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
     identity: name,
     name,
-    ttl: "10m",
-    attributes: { bubble: body.language },
+    ttl: "6h", // also proves who is asking when the host moves people
+    attributes: bubble ? { bubble } : {},
   });
-  token.addGrant({
-    room: "test-call",
-    roomJoin: true,
-    canSubscribe: true,
-    canPublish: true,
-    canPublishSources: [TrackSource.MICROPHONE],
-    canPublishData: false,
-    canUpdateOwnMetadata: false,
-  });
-  token.roomConfig = new RoomConfiguration({ agents: [new RoomAgentDispatch({ agentName: "kutumb" })] });
+  token.addGrant({ room: ROOM, roomJoin: true, canUpdateOwnMetadata: false, ...permissions(Boolean(bubble)) });
   return Response.json({ url: LIVEKIT_URL, token: await token.toJwt() });
 }

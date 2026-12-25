@@ -130,9 +130,16 @@ async def test_no_stock_voice_for_assamese(fake, start):
 async def test_failed_translation_shows_original_and_reports_quota(fake, start):
     fake.fail_translate = 402
     room = FakeRoom("en-IN")
-    start(room).on_sentence("namaskar")
+    pipeline = start(room)
+    pipeline.on_sentence("namaskar")
     await until(lambda: "paused" in room.statuses)
+    await asyncio.sleep(0.05)
     assert ("en-IN", "namaskar") in room.transcripts and room.heard == []
+    assert room.statuses[-1] == "paused"
+
+    fake.fail_translate = None
+    pipeline.on_sentence("kasa aahes")
+    await until(lambda: room.statuses[-1] == "idle")
 
 
 async def test_stale_clone_socket_is_replaced(fake, start):

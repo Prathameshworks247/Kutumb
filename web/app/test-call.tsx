@@ -1,9 +1,11 @@
 "use client";
 
-import { type Participant, type RemoteTrack, Room, RoomEvent, Track } from "livekit-client";
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isLanguage, LANGUAGES } from "@/lib/languages";
+import { DisconnectReason, type Participant, type RemoteTrack, Room, RoomEvent, Track } from "livekit-client";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { currentHost, readCallState } from "@/lib/host";
+import { LANGUAGES } from "@/lib/languages";
 import { shouldHear } from "@/lib/should-hear";
+import { Bubbles } from "./bubbles";
 
 type Line = { utteranceId: string; speakerId: string; lang: string; text: string };
 type Status = "idle" | "translating" | "paused";
@@ -11,7 +13,7 @@ type Status = "idle" | "translating" | "paused";
 const person = (p: Participant) => ({ identity: p.identity, bubble: p.attributes.bubble, isAgent: p.isAgent });
 
 export function TestCall() {
-  const [room, setRoom] = useState<Room | null>(null);
+  const [call, setCall] = useState<{ room: Room; token: string } | null>(null);
   const [error, setError] = useState("");
   const [joining, setJoining] = useState(false);
 
@@ -27,21 +29,24 @@ export function TestCall() {
       if (!response.ok) throw new Error(answer.error);
       // Subscribing by hand is what keeps each person to their own language.
       await next.connect(answer.url, answer.token, { autoSubscribe: false });
-      setRoom(next);
-      await next.localParticipant.setMicrophoneEnabled(true);
+      setCall({ room: next, token: answer.token });
     } catch (problem) {
-      const denied = problem instanceof DOMException && problem.name === "NotAllowedError";
-      setError(denied ? "Allow the microphone for this page, then unmute." : (problem as Error).message);
+      setError((problem as Error).message);
     } finally {
       setJoining(false);
     }
   }
 
+  const end = useCallback((reason?: DisconnectReason) => {
+    setCall(null);
+    if (reason !== DisconnectReason.CLIENT_INITIATED) setError("You were disconnected. Join again to get back in.");
+  }, []);
+
   return (
     <>
       {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
-      {room ? (
-        <Call room={room} onEnd={() => setRoom(null)} />
+      {call ? (
+        <Call room={call.room} token={call.token} onEnd={end} />
       ) : (
         <form onSubmit={join} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1">
@@ -49,7 +54,7 @@ export function TestCall() {
             <input name="name" required maxLength={30} autoComplete="off" className="rounded border p-3" />
           </label>
           <label className="flex flex-col gap-1">
-            Your language
+            Your language (if you start the call; otherwise the host places you)
             <select name="language" required className="rounded border p-3">
               {Object.entries(LANGUAGES).map(([code, { name, native }]) => (
                 <option key={code} value={code}>{name === native ? name : `${native} (${name})`}</option>
@@ -70,10 +75,13 @@ export function TestCall() {
   );
 }
 
-function Call({ room, onEnd }: { room: Room; onEnd: () => void }) {
+type CallProps = { room: Room; token: string; onEnd: (reason?: DisconnectReason) => void };
+
+function Call({ room, token, onEnd }: CallProps) {
   const [, redraw] = useState(0);
   const [lines, setLines] = useState<Line[]>([]);
   const [status, setStatus] = useState<Record<string, Status>>({});
+  const [error, setError] = useState("");
   const audio = useRef<HTMLDivElement>(null);
   const lastLine = useRef<HTMLLIElement>(null);
 
@@ -87,6 +95,12 @@ function Call({ room, onEnd }: { room: Room; onEnd: () => void }) {
         }
       }
       redraw((n) => n + 1);
+    };
+    // Waiting people may not speak. The mic opens once, when the host places them; after that, mute is theirs.
+    const openMic = () => {
+      const me = room.localParticipant;
+      if (!me.permissions?.canPublish || me.getTrackPublication(Track.Source.Microphone)) return;
+      me.setMicrophoneEnabled(true).catch(() => setError("Allow the microphone for this page, then unmute."));
     };
     const play = (track: RemoteTrack) => {
       if (track.kind === Track.Kind.Audio) holder?.append(track.attach());
@@ -108,19 +122,23 @@ function Call({ room, onEnd }: { room: Room; onEnd: () => void }) {
       RoomEvent.ActiveSpeakersChanged,
       RoomEvent.Reconnected,
       RoomEvent.AudioPlaybackStatusChanged,
+      RoomEvent.RoomMetadataChanged,
     ] as const;
     for (const change of changes) room.on(change, update);
     room.on(RoomEvent.TrackSubscribed, play);
     room.on(RoomEvent.TrackUnsubscribed, stop);
     room.on(RoomEvent.DataReceived, receive);
     room.on(RoomEvent.Disconnected, onEnd);
+    room.on(RoomEvent.ParticipantPermissionsChanged, openMic);
     update();
+    openMic();
     return () => {
       for (const change of changes) room.off(change, update);
       room.off(RoomEvent.TrackSubscribed, play);
       room.off(RoomEvent.TrackUnsubscribed, stop);
       room.off(RoomEvent.DataReceived, receive);
       room.off(RoomEvent.Disconnected, onEnd);
+      room.off(RoomEvent.ParticipantPermissionsChanged, openMic);
     };
   }, [room, onEnd]);
 
@@ -131,42 +149,50 @@ function Call({ room, onEnd }: { room: Room; onEnd: () => void }) {
   const me = room.localParticipant;
   const everyone = [me, ...room.remoteParticipants.values()];
   const people = everyone.filter((p) => !p.isAgent);
+  const host = currentHost(
+    readCallState(room.metadata).host,
+    people.map((p) => ({ identity: p.identity, joinedAt: p.joinedAt?.getTime() ?? 0 })),
+  );
   const translatorHere = everyone.some((p) => p.isAgent);
+
+  async function move(identity: string, bubble: string) {
+    setError("");
+    const body = JSON.stringify({ token, identity, bubble });
+    const response = await fetch("/api/test-call/move", { method: "POST", body }).catch(() => null);
+    if (!response?.ok) setError((await response?.json().catch(() => null))?.error ?? "Couldn't move them. Try again.");
+  }
 
   return (
     <>
       <div ref={audio} hidden />
+      {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
       {!translatorHere && (
         <p role="status" className="rounded bg-amber-100 p-3 text-amber-950">
           Translation isn&apos;t running. You can still hear people who share your language.
         </p>
       )}
-      {Object.values(status).includes("paused") && (
+      {people.some((p) => status[p.identity] === "paused") && (
         <p role="alert" className="rounded bg-amber-100 p-3 text-amber-950">
           Translation is paused: the Sarvam account is out of credit or over its limit.
         </p>
       )}
-      <ul aria-label="People in this call" className="flex flex-col gap-2">
-        {people.map((p) => {
-          const { bubble } = p.attributes;
-          const notes = [
-            !p.isMicrophoneEnabled && "muted",
-            p.isSpeaking && "speaking",
-            status[p.identity] === "translating" && "translating…",
-          ].filter(Boolean);
-          return (
-            <li key={p.identity} className={`rounded border-2 p-3 ${p.isSpeaking ? "border-green-600" : ""}`}>
-              <strong>{p.name || p.identity}</strong>
-              {p === me && " (you)"} · {isLanguage(bubble) ? LANGUAGES[bubble].name : "Waiting"}
-              {notes.length > 0 && ` · ${notes.join(" · ")}`}
-            </li>
-          );
-        })}
-      </ul>
+      <Bubbles
+        people={people.map((p) => ({
+          identity: p.identity,
+          bubble: p.attributes.bubble,
+          isMe: p === me,
+          isHost: p.identity === host,
+          isSpeaking: p.isSpeaking,
+          isMuted: !p.isMicrophoneEnabled,
+          isTranslating: status[p.identity] === "translating",
+        }))}
+        onMove={host === me.identity ? move : undefined}
+      />
       <div className="flex gap-3">
         <button
-          onClick={() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled)}
-          className="flex-1 rounded border-2 border-black p-3"
+          onClick={() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled).then(() => setError(""), () => setError("Allow the microphone for this page, then unmute."))}
+          disabled={!me.permissions?.canPublish}
+          className="flex-1 rounded border-2 border-black p-3 disabled:opacity-50"
         >
           {me.isMicrophoneEnabled ? "Mute" : "Unmute"}
         </button>

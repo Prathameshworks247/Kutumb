@@ -49,7 +49,7 @@ There are three deployables. Each has one job:
 
 | # | Decision | Why |
 |---|---|---|
-| 1 | **Postgres is the authority on bubbles; LiveKit attributes mirror it.** The move route writes the DB, then updates the attribute. | If someone refreshes the page, the token route puts them back in their bubble. With attributes alone, they'd land in the waiting area again. |
+| 1 | **Postgres is the authority on bubbles; LiveKit attributes mirror it.** The move route writes the DB, then updates the attribute. | If someone refreshes the page, the token route puts them back in their bubble. With attributes alone, they'd land in the waiting area again. **For now, room metadata stands in for Postgres** (only the server can write it, and it lasts as long as the room), until accounts bring the database in. |
 | 2 | **One translated track per (speaker, target bubble)**, named `tr:{speaker}:{lang}` | Two people can talk at once without queuing behind each other, and the UI knows whose voice is playing. |
 | 3 | **Translate once per bubble, not per listener** | Cost and API calls grow with languages, not people. |
 | 4 | **The agent uses the `sarvamai` SDK directly**, with `livekit.rtc` for audio | There is no conversational bot, so `AgentSession` doesn't fit. Voice cloning needs this SDK anyway, and its STT socket can switch language mid-call. |
@@ -133,7 +133,7 @@ stateDiagram-v2
 ```
 
 - **Start:** insert the `calls` row, create the room, dispatch the agent by name, return a token. A unique index allows only one live call per family, so two people tapping Start at once end up in the same call.
-- **Host leaves:** the agent waits 20 s in case it was a refresh, then gives host to whoever has been present longest. It updates `calls.host_id` first, then the `role` attribute.
+- **Host leaves:** host rights go to whoever has been present longest, and return to the starter if they come back. Server and browsers work this out with the same function (`web/lib/host.ts`), so nothing has to be written.
 - **End:** the host's end route deletes the room and sets `ended_at`. When everyone just leaves, the agent sets it on shutdown. If the agent crashed, the next Start notices the room is gone and closes the old row.
 
 ### Permissions
@@ -164,7 +164,7 @@ This decides what you hear. It isn't a security boundary: everyone in the room i
 | Topic | Payload | Sent to |
 |---|---|---|
 | `transcript` | `{utteranceId, speakerId, lang, text}` | Members of that bubble. The original also goes to the waiting area. |
-| `status` | `{speakerId, state: "translating" \| "idle"}` | Everyone |
+| `status` | `{speakerId, state: "translating" \| "idle" \| "paused"}` | Everyone |
 
 ## 5. Data model
 

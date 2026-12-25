@@ -58,6 +58,7 @@ class SpeakerPipeline:
         self._lanes: dict[str, Lane] = {}
         self._tasks: set[asyncio.Task] = set()
         self._unfinished = 0
+        self._paused = False
         self.stt = sarvam.SpeechToText(client, lang, self.on_sentence)
 
     async def set_language(self, lang: str) -> None:
@@ -113,7 +114,7 @@ class SpeakerPipeline:
             except Exception:
                 log.exception("lost a sentence from %s to %s", self._speaker, lang)
             self._unfinished -= 1
-            if self._unfinished == 0:
+            if self._unfinished == 0 and not self._paused:  # "idle" would hide the paused banner
                 self._spawn(self._room.send_status(self._speaker, "idle"))
 
     async def _deliver(self, lang: str, lane: Lane, sentence: Sentence) -> None:
@@ -123,8 +124,10 @@ class SpeakerPipeline:
             log.warning("translation to %s failed: %s", lang, error)
             await self._room.send_transcript(self._speaker, sentence.id, lang, sentence.text, False)
             if sarvam.is_out_of_quota(error):
+                self._paused = True
                 await self._room.send_status(self._speaker, "paused")
             return
+        self._paused = False
         translated_at = time.monotonic()
         await self._room.send_transcript(self._speaker, sentence.id, lang, text, False)
         if sentence.silent or lang not in self._room.bubbles():

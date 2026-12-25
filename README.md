@@ -24,6 +24,8 @@ cd agent && uv run agent.py dev
 cd web && npm install && npm run dev      # http://localhost:3000
 ```
 
+The first person to join is the host. Everyone else waits until the host drags them into a language, or picks one from the menu next to their name.
+
 Join with the name you gave `probe.py --user` to speak in that cloned voice. Any other name gets a stock voice.
 Browsers only allow the microphone on localhost or https, so a second device needs the deployed page.
 
@@ -41,4 +43,4 @@ cd web && npx vercel deploy --prod
 
 The deployed agent needs `SARVAM_API_KEY` as a secret. The page needs the four variables in `web/.env.example`.
 
-`npm test` in `web/` checks who hears what.
+`npm test` in `web/` checks who hears what and who may move people.
