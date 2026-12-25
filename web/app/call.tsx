@@ -3,20 +3,31 @@
 import { DisconnectReason, type Participant, type RemoteTrack, Room, RoomEvent, Track } from "livekit-client";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { currentHost, readCallState } from "@/lib/host";
-import { LANGUAGES } from "@/lib/languages";
 import { shouldHear } from "@/lib/should-hear";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
 import { Bubbles } from "./bubbles";
+import { LanguageSelect } from "./language-select";
 
 type Line = { utteranceId: string; speakerId: string; speaker: string; lang: string; text: string };
 type Status = "idle" | "translating" | "paused";
 
 const person = (p: Participant) => ({ identity: p.identity, bubble: p.attributes.bubble, isAgent: p.isAgent });
 
-export function TestCall() {
+type FamilyCallProps = {
+  familyId: string;
+  /** Names of who is in the call now, empty if there is none. */
+  live: string[];
+  /** Tells the page whether you are in the call. */
+  onChange: (inCall: boolean) => void;
+};
+
+/** Starts or joins a family's call, then shows it. */
+export function FamilyCall({ familyId, live, onChange }: FamilyCallProps) {
   const [call, setCall] = useState<{ room: Room; token: string } | null>(null);
   const [error, setError] = useState("");
+  const [ended, setEnded] = useState(false);
   const [joining, setJoining] = useState(false);
+  const gone = useRef(false);
 
   async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,17 +36,12 @@ export function TestCall() {
     setError("");
     const next = new Room();
     try {
-      const { data } = await supabase().auth.getSession();
-      const response = await fetch("/api/test-call/token", {
-        method: "POST",
-        headers: { authorization: `Bearer ${data.session?.access_token}` },
-        body: JSON.stringify(form),
-      });
-      const answer = await response.json();
-      if (!response.ok) throw new Error(answer.error);
+      const answer = await api(`/api/families/${familyId}/call`, { method: "POST", body: JSON.stringify(form) });
       // Subscribing by hand is what keeps each person to their own language.
       await next.connect(answer.url, answer.token, { autoSubscribe: false });
+      if (gone.current) return void next.disconnect();
       setCall({ room: next, token: answer.token });
+      onChange(true);
     } catch (problem) {
       setError((problem as Error).message);
     } finally {
@@ -45,40 +51,45 @@ export function TestCall() {
 
   const end = useCallback((reason?: DisconnectReason) => {
     setCall(null);
-    if (reason !== DisconnectReason.CLIENT_INITIATED) setError("You were disconnected. Join again to get back in.");
-  }, []);
+    onChange(false);
+    setEnded(reason === DisconnectReason.ROOM_DELETED);
+    if (reason !== DisconnectReason.ROOM_DELETED && reason !== DisconnectReason.CLIENT_INITIATED) setError("You were disconnected. Join again to get back in.");
+  }, [onChange]);
 
-  // Signing out, here or in another tab, takes this screen away. Don't leave the microphone live behind it.
+  // Signing out, here or in another tab, or opening another page takes this screen away.
+  // Don't leave the microphone live behind it.
+  // Next.js keeps a page's state while you're on another one, so forget the call too.
   useEffect(() => {
     if (!call) return;
-    const { data } = supabase().auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") call.room.disconnect();
-    });
-    return () => data.subscription.unsubscribe();
-  }, [call]);
+    return () => {
+      void call.room.disconnect();
+      setCall(null);
+      onChange(false);
+    };
+  }, [call, onChange]);
+  useEffect(() => {
+    gone.current = false;
+    return () => { gone.current = true; };
+  }, []);
 
+  if (call) return <Call room={call.room} token={call.token} onEnd={end} />;
   return (
-    <>
+    <form onSubmit={join} className="flex flex-col gap-4 rounded-xl border-2 p-4">
       {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
-      {call ? (
-        <Call room={call.room} token={call.token} onEnd={end} />
+      {ended && live.length === 0 && <p role="status">The call has ended.</p>}
+      {live.length > 0 ? (
+        <p role="status"><strong>Call live:</strong> {live.join(", ")}</p>
       ) : (
-        <form onSubmit={join} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1">
-            Your language (if you start the call; otherwise the host places you)
-            <select name="language" required className="rounded border p-3">
-              {Object.entries(LANGUAGES).map(([code, { name, native }]) => (
-                <option key={code} value={code}>{name === native ? name : `${native} (${name})`}</option>
-              ))}
-            </select>
-          </label>
-          <p>Wear headphones, or your microphone will pick up the translations.</p>
-          <button disabled={joining} className="rounded bg-black p-3 text-white disabled:opacity-50">
-            {joining ? "Joining…" : "Join call"}
-          </button>
-        </form>
+        <label className="flex flex-col gap-1">
+          Your language in the call
+          <LanguageSelect />
+        </label>
       )}
-    </>
+      <p>Wear headphones, or your microphone will pick up the translations.</p>
+      <button disabled={joining} className="rounded bg-black p-3 text-white disabled:opacity-50">
+        {joining ? "Joining…" : live.length > 0 ? "Join call" : "Start call"}
+      </button>
+    </form>
   );
 }
 
@@ -166,11 +177,10 @@ function Call({ room, token, onEnd }: CallProps) {
   );
   const translatorHere = everyone.some((p) => p.isAgent);
 
-  async function move(identity: string, bubble: string) {
+  async function asHost(action: "move" | "end", details = {}) {
     setError("");
-    const body = JSON.stringify({ token, identity, bubble });
-    const response = await fetch("/api/test-call/move", { method: "POST", body }).catch(() => null);
-    if (!response?.ok) setError((await response?.json().catch(() => null))?.error ?? "Couldn't move them. Try again.");
+    await api(`/api/call/${action}`, { method: "POST", body: JSON.stringify({ token, ...details }) })
+      .catch((problem: Error) => setError(problem.message));
   }
 
   return (
@@ -198,7 +208,7 @@ function Call({ room, token, onEnd }: CallProps) {
           isMuted: !p.isMicrophoneEnabled,
           isTranslating: status[p.identity] === "translating",
         }))}
-        onMove={host === me.identity ? move : undefined}
+        onMove={host === me.identity ? (identity, bubble) => asHost("move", { identity, bubble }) : undefined}
       />
       <div className="flex gap-3">
         <button
@@ -212,6 +222,11 @@ function Call({ room, token, onEnd }: CallProps) {
           Leave
         </button>
       </div>
+      {host === me.identity && (
+        <button onClick={() => confirm("End the call for everyone?") && asHost("end")} className="self-center underline">
+          End call for everyone
+        </button>
+      )}
       {!room.canPlaybackAudio && (
         <button onClick={() => room.startAudio()} className="rounded bg-black p-3 text-white">
           Turn on sound

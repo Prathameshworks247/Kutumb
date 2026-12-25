@@ -27,13 +27,14 @@ flowchart LR
 
   UI --> API
   UI --> AUTH
+  UI -->|reads, families, invites| DB
   API --> DB
   API --> ST
   API -->|create voice| SV
   API -->|tokens, dispatch, moves| ROOM
   LKC <-->|audio + data| ROOM
   ROOM <--> AG
-  AG -->|voice ids, host transfer, call end| DB
+  AG -->|reads voice ids| DB
   AG <-->|STT, translate, clone| SV
 ```
 
@@ -43,13 +44,13 @@ There are three deployables. Each has one job:
 |---|---|---|
 | `web/` (Next.js, Vercel) | Accounts, families, call lifecycle, **who is in which bubble** | Touch live audio |
 | `agent/` (Python, LiveKit Cloud Mumbai) | Everything between a mic and a translated track | Decide bubble placement |
-| `supabase/` | Durable data and access rules | Store call audio or transcripts |
+| `supabase/` | Durable data, access rules, families and invites | Store call audio or transcripts, or know about live calls |
 
 ## 2. Key decisions
 
 | # | Decision | Why |
 |---|---|---|
-| 1 | **Postgres is the authority on bubbles; LiveKit attributes mirror it.** The move route writes the DB, then updates the attribute. | If someone refreshes the page, the token route puts them back in their bubble. With attributes alone, they'd land in the waiting area again. **For now, room metadata stands in for Postgres** (only the server can write it, and it lasts as long as the room), until accounts bring the database in. |
+| 1 | **LiveKit is the only record of a live call.** Each family has one room, `family-{id}`. Its metadata holds who started the call and everyone's bubble; attributes mirror the bubbles. | Only the server can write metadata, and it lasts exactly as long as the room. Someone who refreshes goes back to their bubble. Call rows in Postgres would be a second copy to clean up after every crash. |
 | 2 | **One translated track per (speaker, target bubble)**, named `tr:{speaker}:{lang}` | Two people can talk at once without queuing behind each other, and the UI knows whose voice is playing. |
 | 3 | **Translate once per bubble, not per listener** | Cost and API calls grow with languages, not people. |
 | 4 | **The agent uses the `sarvamai` SDK directly**, with `livekit.rtc` for audio | There is no conversational bot, so `AgentSession` doesn't fit. Voice cloning needs this SDK anyway, and its STT socket can switch language mid-call. |
@@ -127,14 +128,14 @@ stateDiagram-v2
   Waiting --> InBubble: host places them, mic allowed
   InBubble --> InBubble: host moves them
   InBubble --> Reconnecting: refresh or network drop
-  Reconnecting --> InBubble: rejoins, bubble read from DB
+  Reconnecting --> InBubble: rejoins, bubble read from the room
   Waiting --> [*]: leaves
   InBubble --> [*]: leaves or call ends
 ```
 
-- **Start:** insert the `calls` row, create the room, dispatch the agent by name, return a token. A unique index allows only one live call per family, so two people tapping Start at once end up in the same call.
+- **Start:** create the family's room, dispatch the agent by name, return a token. The room name is the family's, so there is only ever one call. If two people tap Start in the same second, both get a bubble and the later one is host.
 - **Host leaves:** host rights go to whoever has been present longest, and return to the starter if they come back. Server and browsers work this out with the same function (`web/lib/host.ts`), so nothing has to be written.
-- **End:** the host's end route deletes the room and sets `ended_at`. When everyone just leaves, the agent sets it on shutdown. If the agent crashed, the next Start notices the room is gone and closes the old row.
+- **End:** the host's end route deletes the room. When everyone just leaves, LiveKit closes it shortly after.
 
 ### Permissions
 
@@ -174,33 +175,29 @@ voices            (user_id pk → profiles, voice_id, sample_path, consent_text,
 families          (id, name, created_by)
 family_members    (family_id, user_id, pk(family_id, user_id))
 family_invites    (token pk, family_id, expires_at)
-calls             (id, family_id, host_id, started_at, ended_at)
-                  -- unique index on (family_id) where ended_at is null
-call_participants (call_id, user_id, bubble null, joined_at, pk(call_id, user_id))
-                  -- bubble null = waiting
 ```
 
-- `voices` is separate from `profiles` because row-level security hides rows, not columns, and relatives can read each other's profile. No browser can read `voices`.
+- `voices` is separate from `profiles` because row-level security hides rows, not columns, and relatives can read each other's profile. A browser can see only whether its own user has a voice, never a voice id.
 - The phone number stays in `auth.users`.
-- The LiveKit room name is the call id. The participant identity is the user id.
-- Browsers only **read**, under RLS. All writes go through route handlers.
+- The participant identity is the user id.
+- Browsers **read** under RLS and write only their own profile. Families and invites change through three database functions (`create_family`, `create_invite`, `accept_invite`), so each change is one transaction. Voices are written by the server only.
+- `supabase/tests/access.test.sql` checks these rules.
 
 ## 6. API
 
-Every route checks the session, then family membership, then does its work.
+Family and voice routes check the session, then family membership, then do their work.
 
-The browser signs in with Supabase and sends its access token as a `Bearer` header. Routes ask Supabase who that is (`web/lib/signed-in-user.ts`) and require a confirmed phone number, because Supabase also allows email sign-up unless it is turned off. There are no session cookies.
+The browser signs in with Supabase and sends its access token as a `Bearer` header. Routes ask Supabase who that is, their name and their families (`web/lib/signed-in-user.ts`), and require a confirmed phone number, because Supabase also allows email sign-up unless it is turned off. There are no session cookies.
 
 | Route | Extra rule |
 |---|---|
 | `POST /api/voice` | Consent required. Passes Sarvam's quality-check messages back to the user. Re-recording deletes the old Sarvam voice. |
-| `POST /api/families` | |
-| `POST /api/families/[id]/invites` | Creator only |
-| `POST /api/invites/[token]/accept` | Token not expired |
-| `POST /api/families/[id]/calls` | Needs a voice. Body: the host's language. |
-| `POST /api/calls/[id]/token` | Needs a voice. Restores an existing bubble. |
-| `POST /api/calls/[id]/move` | Host only. Bubble must be one of the 12 languages. |
-| `POST /api/calls/[id]/end` | Host only |
+| `GET /api/families/[id]/call` | Who is in the call now |
+| `POST /api/families/[id]/call` | Starts or joins. Needs a voice. Body: a language, used by whoever starts. Restores an existing bubble. |
+| `POST /api/call/move` | Host only. Bubble must be one of the 12 languages. |
+| `POST /api/call/end` | Host only |
+
+The last two prove who is asking with the signed token the person joined the call with, which also names the room.
 
 **Voice sample format:** browsers record WebM or MP4, and neither is on Sarvam's list. Convert to mono 16-bit WAV in the browser before upload (about 700 KB for 15 s at 24 kHz).
 
@@ -226,15 +223,16 @@ On Sarvam's pay-as-you-go plan:
 ## 9. Repo layout
 
 ```
-web/                     Next.js App Router, shadcn/ui
+web/                     Next.js App Router
   app/                   pages and api routes above
-  lib/                   supabase, livekit, sarvam clients; languages.ts; should-hear.ts
+  lib/                   supabase and livekit helpers; languages.ts; should-hear.ts; wav.ts
 agent/
-  agent.py               entrypoint, room events, host transfer
+  agent.py               entrypoint, room events, voice lookup
   pipeline.py            SpeakerPipeline, queues
   sarvam.py              STT, translate, clone calls
   tests/
-supabase/migrations/     schema and RLS
+supabase/migrations/     schema, RLS, family functions
+supabase/tests/          access rules
 ```
 
 The language list exists twice, in TypeScript and Python. It is 12 fixed rows, so sharing it isn't worth a build step.

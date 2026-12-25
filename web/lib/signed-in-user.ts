@@ -1,17 +1,28 @@
-import { isName } from "./name";
+export type User = { id: string; name: string; hasVoice: boolean; families: string[] };
 
 /** Asks Supabase who sent this request. Null unless they proved a phone number and chose a name. */
-export async function signedInUser(request: Request): Promise<{ id: string; name: string } | null> {
+export async function signedInUser(request: Request): Promise<User | null> {
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return null;
-  const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/user`, {
-    headers: { authorization, apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
-    cache: "no-store",
-  });
-  if (response.status >= 500) throw new Error(`Supabase answered ${response.status}`);
-  if (!response.ok) return null;
-  const user = await response.json();
-  // shortcut: the name lives on the login itself, until families need a profiles table to read each other's.
-  const name = user.user_metadata?.name;
-  return user.phone_confirmed_at && isName(name) ? { id: user.id, name } : null;
+  const ask = async (path: string) => {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}${path}`, {
+      headers: { authorization, apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
+      cache: "no-store",
+    });
+    if (response.status >= 500) throw new Error(`Supabase answered ${response.status}`);
+    return response.ok ? response.json() : null;
+  };
+
+  const login = await ask("/auth/v1/user");
+  if (!login?.phone_confirmed_at) return null;
+  // Read with their own token, so the database's access rules apply.
+  const found = await ask(`/rest/v1/profiles?id=eq.${login.id}&select=name,voices(user_id),family_members(family_id)`);
+  if (!found?.[0]) return null;
+  const { name, voices, family_members } = found[0];
+  return {
+    id: login.id,
+    name,
+    hasVoice: voices !== null,
+    families: family_members.map((row: { family_id: string }) => row.family_id),
+  };
 }

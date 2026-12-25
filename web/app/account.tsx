@@ -1,23 +1,38 @@
 "use client";
 
-import type { User } from "@supabase/supabase-js";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
-import { TestCall } from "./test-call";
+import { RecordVoice } from "./record-voice";
 
-/** Phone, then code, then name the first time, then the app. */
-export function SignIn() {
-  const [user, setUser] = useState<User | null>(); // undefined until the saved session is read
+type Profile = { name: string; voices: { user_id: string } | null };
+
+/** Phone, then code, then name and voice the first time, then the page inside. */
+export function Account({ children }: { children: ReactNode }) {
+  const [userId, setUserId] = useState<string | null>(); // undefined until the saved session is read
+  const [profile, setProfile] = useState<Profile | null>(); // undefined until loaded, null if they have none yet
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const { data } = supabase().auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const { data } = supabase().auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  const loadProfile = useCallback(async () => {
+    if (!userId) return setProfile(undefined);
+    const { data, error } = await supabase()
+      .from("profiles").select("name, voices(user_id)").eq("id", userId).maybeSingle<Profile>();
+    setError(error ? "Couldn't load your account. Check your internet and reload the page." : "");
+    if (!error) setProfile(data);
+  }, [userId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the network, or clears on sign-out
+    void loadProfile();
+  }, [loadProfile]);
 
   /** Runs one step and shows whatever goes wrong. */
   const step = (action: (value: string) => Promise<string | undefined>) => async (event: FormEvent<HTMLFormElement>) => {
@@ -45,30 +60,31 @@ export function SignIn() {
 
   const saveName = step(async (name) => {
     if (!isName(name)) return "Use up to 30 letters or numbers.";
-    const { error } = await supabase().auth.updateUser({ data: { name } });
+    const { error } = await supabase().from("profiles").upsert({ id: userId, name });
     if (error) return `Couldn't save your name. ${error.message}`;
+    await loadProfile();
   });
 
-  if (user === undefined) return <p role="status">Loading…</p>;
-  const name = user?.user_metadata.name;
+  const problem = error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>;
+  if (userId === undefined || (userId && profile === undefined)) return problem || <p role="status">Loading…</p>;
 
-  if (user && isName(name)) {
+  if (userId && profile) {
     return (
       <>
         <p className="flex items-center justify-between gap-3">
-          <span>Signed in as <strong>{name}</strong></span>
+          <span>Signed in as <strong>{profile.name}</strong></span>
           {/* "local" leaves your other devices signed in */}
           <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="rounded border p-2">Sign out</button>
         </p>
-        <TestCall />
+        {profile.voices ? children : <RecordVoice onSaved={loadProfile} />}
       </>
     );
   }
 
   return (
     <>
-      {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
-      {user ? (
+      {problem}
+      {userId ? (
         <Step key="name" onSubmit={saveName} busy={busy} label="What does your family call you?" button="Save">
           <input name="value" required maxLength={30} autoComplete="name" autoFocus className="rounded border p-3" />
         </Step>

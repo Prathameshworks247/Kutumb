@@ -6,9 +6,11 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 from livekit import rtc
 from livekit.agents import AgentServer, AutoSubscribe, JobContext, cli
@@ -32,13 +34,24 @@ def bubble_of(participant: rtc.Participant) -> str | None:
     return lang if lang in LANGUAGES else None
 
 
-def load_voice(user_id: str) -> str | None:
-    # shortcut: voice ids come from a file that probe.py writes, until the voices table exists.
-    # On LiveKit Cloud the file is a mounted secret.
-    for folder in (Path(__file__).parent, Path("/etc/secrets")):
-        if (path := folder / "voices.json").exists():
-            return json.loads(path.read_text()).get(user_id)
-    return None
+async def load_voice(user_id: str) -> str | None:
+    """The speaker's cloned voice. None if it can't be read, and then a stock voice speaks for them."""
+    try:
+        key = os.environ["SUPABASE_SECRET_KEY"]
+        async with httpx.AsyncClient(timeout=3, transport=httpx.AsyncHTTPTransport(retries=2)) as http:
+            response = await http.get(
+                f"{os.environ['SUPABASE_URL']}/rest/v1/voices",
+                params={"select": "voice_id", "user_id": f"eq.{user_id}"},
+                headers={"apikey": key, "authorization": f"Bearer {key}"},
+            )
+        response.raise_for_status()
+        rows = response.json()
+    except Exception as error:
+        log.error("could not read %s's voice: %r", user_id, error)
+        return None
+    if not rows:
+        log.warning("%s has no cloned voice", user_id)
+    return rows[0]["voice_id"] if rows else None
 
 
 class Call:
@@ -47,7 +60,8 @@ class Call:
     def __init__(self, room: rtc.Room, client: AsyncSarvamAI):
         self._room, self._client = room, client
         self._outputs: dict[tuple[str, str], rtc.AudioSource] = {}
-        self._speakers: dict[str, tuple[SpeakerPipeline, asyncio.Task]] = {}
+        self._speakers: dict[str, asyncio.Task] = {}
+        self._pipelines: dict[str, SpeakerPipeline] = {}  # missing while a speaker's voice loads
         self._tasks: set[asyncio.Task] = set()
 
     # What the pipeline calls
@@ -124,36 +138,40 @@ class Call:
             return
         if lang is None or person.kind != rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD:
             return
-        voice_id = load_voice(person.identity)
-        if voice_id is None:
-            log.warning("%s has no cloned voice, using a stock one", person.identity)
-        pipeline = SpeakerPipeline(self._client, self, person.identity, lang, voice_id)
-        self._speakers[person.identity] = pipeline, asyncio.create_task(self._listen(track, pipeline))
-
-        self._prepare()
+        self._speakers[person.identity] = asyncio.create_task(self._listen(track, person, lang))
 
     def _prepare(self) -> None:
-        for pipeline, _ in self._speakers.values():
+        for pipeline in self._pipelines.values():
             pipeline.prepare()
 
-    async def _listen(self, track: rtc.Track, pipeline: SpeakerPipeline) -> None:
-        # Holds 5 s, enough to keep the first words while speech to text connects.
+    async def _listen(self, track: rtc.Track, person: rtc.RemoteParticipant, lang: str) -> None:
+        # Holds 5 s, enough to keep the first words while their voice loads and speech to text connects.
         stream = rtc.AudioStream(track, sample_rate=STT_RATE, num_channels=1, frame_size_ms=100, capacity=50)
 
         async def next_audio() -> bytes:
             return bytes((await stream.__anext__()).frame.data)
 
+        pipeline = None
         try:
+            voice_id = await load_voice(person.identity)
+            # They may have been moved while it loaded.
+            pipeline = SpeakerPipeline(self._client, self, person.identity, bubble_of(person) or lang, voice_id)
+            self._pipelines[person.identity] = pipeline
+            self._prepare()
             await pipeline.stt.run(next_audio)
         finally:
+            self._pipelines.pop(person.identity, None)
             await stream.aclose()
+            if pipeline:
+                await pipeline.close()
 
     def _attributes_changed(self, changed: dict[str, str], person: rtc.Participant) -> None:
         lang = bubble_of(person)
         if "bubble" not in changed or lang is None:
             return
         if person.identity in self._speakers:
-            self._spawn(self._move(self._speakers[person.identity][0], lang))
+            if pipeline := self._pipelines.get(person.identity):
+                self._spawn(self._move(pipeline, lang))
         elif isinstance(person, rtc.RemoteParticipant):  # their mic may have arrived before their bubble
             for publication in person.track_publications.values():
                 if publication.track:
@@ -165,11 +183,9 @@ class Call:
         self._prepare()
 
     async def _stop(self, identity: str) -> None:
-        pipeline, listening = self._speakers.pop(identity, (None, None))
-        if pipeline:
+        if listening := self._speakers.pop(identity, None):
             listening.cancel()
             await asyncio.gather(listening, return_exceptions=True)
-            await pipeline.close()
 
     async def close(self) -> None:
         for identity in list(self._speakers):
