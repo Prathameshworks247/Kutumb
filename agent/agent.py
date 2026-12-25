@@ -33,9 +33,12 @@ def bubble_of(participant: rtc.Participant) -> str | None:
 
 
 def load_voice(user_id: str) -> str | None:
-    # shortcut: voice ids come from a local file that probe.py writes, until the voices table exists.
-    path = Path(__file__).parent / "voices.json"
-    return json.loads(path.read_text()).get(user_id) if path.exists() else None
+    # shortcut: voice ids come from a file that probe.py writes, until the voices table exists.
+    # On LiveKit Cloud the file is a mounted secret.
+    for folder in (Path(__file__).parent, Path("/etc/secrets")):
+        if (path := folder / "voices.json").exists():
+            return json.loads(path.read_text()).get(user_id)
+    return None
 
 
 class Call:
