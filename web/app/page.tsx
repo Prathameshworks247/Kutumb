@@ -1,10 +1,10 @@
-import { TestCall } from "./test-call";
+import { SignIn } from "./sign-in";
 
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Kutumb test call</h1>
-      <TestCall />
+      <h1 className="text-2xl font-semibold">Kutumb</h1>
+      <SignIn />
     </main>
   );
 }

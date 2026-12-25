@@ -189,6 +189,8 @@ call_participants (call_id, user_id, bubble null, joined_at, pk(call_id, user_id
 
 Every route checks the session, then family membership, then does its work.
 
+The browser signs in with Supabase and sends its access token as a `Bearer` header. Routes ask Supabase who that is (`web/lib/signed-in-user.ts`) and require a confirmed phone number, because Supabase also allows email sign-up unless it is turned off. There are no session cookies.
+
 | Route | Extra rule |
 |---|---|
 | `POST /api/voice` | Consent required. Passes Sarvam's quality-check messages back to the user. Re-recording deletes the old Sarvam voice. |

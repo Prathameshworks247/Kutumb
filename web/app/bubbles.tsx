@@ -3,6 +3,7 @@ import { isLanguage, LANGUAGES } from "@/lib/languages";
 
 type Person = {
   identity: string;
+  name: string;
   bubble: string | undefined;
   isMe: boolean;
   isHost: boolean;
@@ -54,7 +55,7 @@ export function Bubbles({ people, onMove }: Props) {
           <li className="text-sm">
             {placingPerson ? (
               <label className="flex flex-col gap-1">
-                Which language for {placingPerson.identity}?
+                Which language for {placingPerson.name}?
                 <select
                   autoFocus
                   value=""
@@ -119,13 +120,13 @@ function PersonCard({ person, onMove }: { person: Person; onMove: Props["onMove"
       className={`flex items-center justify-between gap-3 rounded border-2 p-3 ${person.isSpeaking ? "border-green-600" : ""} ${onMove ? "cursor-grab" : ""}`}
     >
       <span>
-        <strong>{person.identity}</strong>
+        <strong>{person.name}</strong>
         {person.isMe && " (you)"}
         {notes.length > 0 && ` · ${notes.join(" · ")}`}
       </span>
       {onMove && (
         <select
-          aria-label={`Language for ${person.identity}`}
+          aria-label={`Language for ${person.name}`}
           value={placed ? person.bubble : ""}
           onChange={(event) => onMove(person.identity, event.target.value)}
           className="rounded border p-2"

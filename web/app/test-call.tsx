@@ -5,9 +5,10 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { currentHost, readCallState } from "@/lib/host";
 import { LANGUAGES } from "@/lib/languages";
 import { shouldHear } from "@/lib/should-hear";
+import { supabase } from "@/lib/supabase";
 import { Bubbles } from "./bubbles";
 
-type Line = { utteranceId: string; speakerId: string; lang: string; text: string };
+type Line = { utteranceId: string; speakerId: string; speaker: string; lang: string; text: string };
 type Status = "idle" | "translating" | "paused";
 
 const person = (p: Participant) => ({ identity: p.identity, bubble: p.attributes.bubble, isAgent: p.isAgent });
@@ -24,7 +25,12 @@ export function TestCall() {
     setError("");
     const next = new Room();
     try {
-      const response = await fetch("/api/test-call/token", { method: "POST", body: JSON.stringify(form) });
+      const { data } = await supabase().auth.getSession();
+      const response = await fetch("/api/test-call/token", {
+        method: "POST",
+        headers: { authorization: `Bearer ${data.session?.access_token}` },
+        body: JSON.stringify(form),
+      });
       const answer = await response.json();
       if (!response.ok) throw new Error(answer.error);
       // Subscribing by hand is what keeps each person to their own language.
@@ -42,6 +48,15 @@ export function TestCall() {
     if (reason !== DisconnectReason.CLIENT_INITIATED) setError("You were disconnected. Join again to get back in.");
   }, []);
 
+  // Signing out, here or in another tab, takes this screen away. Don't leave the microphone live behind it.
+  useEffect(() => {
+    if (!call) return;
+    const { data } = supabase().auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") call.room.disconnect();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [call]);
+
   return (
     <>
       {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
@@ -50,20 +65,12 @@ export function TestCall() {
       ) : (
         <form onSubmit={join} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1">
-            Your name
-            <input name="name" required maxLength={30} autoComplete="off" className="rounded border p-3" />
-          </label>
-          <label className="flex flex-col gap-1">
             Your language (if you start the call; otherwise the host places you)
             <select name="language" required className="rounded border p-3">
               {Object.entries(LANGUAGES).map(([code, { name, native }]) => (
                 <option key={code} value={code}>{name === native ? name : `${native} (${name})`}</option>
               ))}
             </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            Call code
-            <input name="code" type="password" required className="rounded border p-3" />
           </label>
           <p>Wear headphones, or your microphone will pick up the translations.</p>
           <button disabled={joining} className="rounded bg-black p-3 text-white disabled:opacity-50">
@@ -108,7 +115,11 @@ function Call({ room, token, onEnd }: CallProps) {
     const stop = (track: RemoteTrack) => track.detach().forEach((element) => element.remove());
     const receive = (payload: Uint8Array, _from: unknown, _kind: unknown, topic?: string) => {
       const message = JSON.parse(new TextDecoder().decode(payload));
-      if (topic === "transcript") setLines((old) => [...old, message]);
+      if (topic === "transcript") {
+        // Looked up now, because they may have left by the time this is drawn again.
+        const speaker = room.getParticipantByIdentity(message.speakerId)?.name ?? "Someone";
+        setLines((old) => [...old, { ...message, speaker }]);
+      }
       if (topic === "status") setStatus((old) => ({ ...old, [message.speakerId]: message.state }));
     };
     const changes = [
@@ -179,6 +190,7 @@ function Call({ room, token, onEnd }: CallProps) {
       <Bubbles
         people={people.map((p) => ({
           identity: p.identity,
+          name: p.name || "Someone",
           bubble: p.attributes.bubble,
           isMe: p === me,
           isHost: p.identity === host,
@@ -210,7 +222,7 @@ function Call({ room, token, onEnd }: CallProps) {
         <ol aria-live="polite" className="flex max-h-80 flex-col gap-2 overflow-y-auto">
           {lines.map((line, index) => (
             <li key={`${line.utteranceId}-${line.lang}`} lang={line.lang} ref={index === lines.length - 1 ? lastLine : null}>
-              <strong>{line.speakerId}:</strong> {line.text}
+              <strong>{line.speaker}:</strong> {line.text}
             </li>
           ))}
         </ol>

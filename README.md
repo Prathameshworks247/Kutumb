@@ -15,19 +15,23 @@ uv run probe.py --help       # hear a cloned voice in other languages, with timi
 uv run agent.py dev          # join calls
 ```
 
-## Test call
+## Web app
 
-Put the same LiveKit keys in `web/.env.local`, plus a `TEST_CALL_CODE` of your choice. Then, in two terminals:
+Copy `web/.env.example` to `web/.env.local` and fill it in with the same LiveKit keys and your Supabase keys. Then, in two terminals:
 
 ```bash
 cd agent && uv run agent.py dev
 cd web && npm install && npm run dev      # http://localhost:3000
 ```
 
+People sign in with a phone number. Until an SMS provider is set up, only the test numbers listed in Supabase (Authentication > Sign In / Providers > Phone) can.
+
 The first person to join is the host. Everyone else waits until the host drags them into a language, or picks one from the menu next to their name.
 
-Join with the name you gave `probe.py --user` to speak in that cloned voice. Any other name gets a stock voice.
+A cloned voice belongs to a user id: `probe.py --user <id from Authentication > Users>`. Anyone without one gets a stock voice.
 Browsers only allow the microphone on localhost or https, so a second device needs the deployed page.
+
+To work against a local Supabase instead (needs Docker), run `supabase start`; its test numbers are in `supabase/config.toml`.
 
 While the agent is deployed, don't also run `agent.py dev` with the same LiveKit keys: calls go to either one.
 
@@ -41,6 +45,6 @@ lk agent deploy --secret-mount ./voices.json                 # rerun after probe
 cd web && npx vercel deploy --prod
 ```
 
-The deployed agent needs `SARVAM_API_KEY` as a secret. The page needs the four variables in `web/.env.example`.
+The deployed agent needs `SARVAM_API_KEY` as a secret. The page needs the variables in `web/.env.example`.
 
 `npm test` in `web/` checks who hears what and who may move people.
