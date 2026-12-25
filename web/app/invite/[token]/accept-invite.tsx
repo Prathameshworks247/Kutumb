@@ -21,8 +21,8 @@ export function AcceptInvite({ token }: { token: string }) {
   if (!error) return <p role="status">Joining the family…</p>;
   return (
     <>
-      <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>
-      <Link href="/" className="underline">Your families</Link>
+      <p role="alert" className="problem">{error}</p>
+      <Link href="/" className="link">Your families</Link>
     </>
   );
 }

@@ -74,8 +74,8 @@ export function FamilyCall({ familyId, live, onChange }: FamilyCallProps) {
 
   if (call) return <Call room={call.room} token={call.token} onEnd={end} />;
   return (
-    <form onSubmit={join} className="flex flex-col gap-4 rounded-xl border-2 p-4">
-      {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
+    <form onSubmit={join} className="flex flex-col gap-4">
+      {error && <p role="alert" className="problem">{error}</p>}
       {ended && live.length === 0 && <p role="status">The call has ended.</p>}
       {live.length > 0 ? (
         <p role="status"><strong>Call live:</strong> {live.join(", ")}</p>
@@ -86,7 +86,7 @@ export function FamilyCall({ familyId, live, onChange }: FamilyCallProps) {
         </label>
       )}
       <p>Wear headphones, or your microphone will pick up the translations.</p>
-      <button disabled={joining} className="rounded bg-black p-3 text-white disabled:opacity-50">
+      <button disabled={joining} className="button">
         {joining ? "Joining…" : live.length > 0 ? "Join call" : "Start call"}
       </button>
     </form>
@@ -186,14 +186,14 @@ function Call({ room, token, onEnd }: CallProps) {
   return (
     <>
       <div ref={audio} hidden />
-      {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
+      {error && <p role="alert" className="problem">{error}</p>}
       {!translatorHere && (
-        <p role="status" className="rounded bg-amber-100 p-3 text-amber-950">
+        <p role="status" className="notice">
           Translation isn&apos;t running. You can still hear people who share your language.
         </p>
       )}
       {people.some((p) => status[p.identity] === "paused") && (
-        <p role="alert" className="rounded bg-amber-100 p-3 text-amber-950">
+        <p role="alert" className="notice">
           Translation is paused: the Sarvam account is out of credit or over its limit.
         </p>
       )}
@@ -214,26 +214,26 @@ function Call({ room, token, onEnd }: CallProps) {
         <button
           onClick={() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled).then(() => setError(""), () => setError("Allow the microphone for this page, then unmute."))}
           disabled={!me.permissions?.canPublish}
-          className="flex-1 rounded border-2 border-black p-3 disabled:opacity-50"
+          className="button-quiet flex-1"
         >
           {me.isMicrophoneEnabled ? "Mute" : "Unmute"}
         </button>
-        <button onClick={() => room.disconnect()} className="flex-1 rounded bg-red-700 p-3 text-white">
+        <button onClick={() => room.disconnect()} className="button-stop flex-1">
           Leave
         </button>
       </div>
       {host === me.identity && (
-        <button onClick={() => confirm("End the call for everyone?") && asHost("end")} className="self-center underline">
+        <button onClick={() => confirm("End the call for everyone?") && asHost("end")} className="link self-center">
           End call for everyone
         </button>
       )}
       {!room.canPlaybackAudio && (
-        <button onClick={() => room.startAudio()} className="rounded bg-black p-3 text-white">
+        <button onClick={() => room.startAudio()} className="button">
           Turn on sound
         </button>
       )}
       <section aria-labelledby="transcript" className="flex flex-col gap-2">
-        <h2 id="transcript" className="font-semibold">Transcript</h2>
+        <h2 id="transcript">Transcript</h2>
         <ol aria-live="polite" className="flex max-h-80 flex-col gap-2 overflow-y-auto">
           {lines.map((line, index) => (
             <li key={`${line.utteranceId}-${line.lang}`} lang={line.lang} ref={index === lines.length - 1 ? lastLine : null}>

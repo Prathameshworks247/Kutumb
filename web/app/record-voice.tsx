@@ -87,7 +87,7 @@ export function RecordVoice({ onSaved }: { onSaved: () => void }) {
 
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Record your voice</h2>
+      <h2>Record your voice</h2>
       <p>
         Your family will hear your words in their language, in your voice. Find a quiet place and talk for about 15
         seconds, the way you talk at home. You could say what you ate today, or describe the room you are in.
@@ -100,13 +100,13 @@ export function RecordVoice({ onSaved }: { onSaved: () => void }) {
         <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-1 size-5 shrink-0" />
         {CONSENT}
       </label>
-      {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
+      {error && <p role="alert" className="problem">{error}</p>}
       {recorder ? (
         <>
           <p role="timer">Recording… {seconds} of {MAX_SECONDS} seconds</p>
           <button
             type="button" onClick={() => recorder.stop()} disabled={seconds < MIN_SECONDS}
-            className="rounded bg-red-700 p-3 text-white disabled:opacity-50"
+            className="button-stop"
           >
             {seconds < MIN_SECONDS ? "Keep talking…" : "Stop"}
           </button>
@@ -114,7 +114,7 @@ export function RecordVoice({ onSaved }: { onSaved: () => void }) {
       ) : (
         <button
           type="button" onClick={record} disabled={!agreed || saving}
-          className="rounded border-2 border-black p-3 disabled:opacity-50"
+          className="button-quiet"
         >
           {clip ? "Record again" : "Start recording"}
         </button>
@@ -122,7 +122,7 @@ export function RecordVoice({ onSaved }: { onSaved: () => void }) {
       {clip && (
         <>
           <audio controls src={clip.url} aria-label="Your recording" className="w-full" />
-          <button disabled={!agreed || saving} className="rounded bg-black p-3 text-white disabled:opacity-50">
+          <button disabled={!agreed || saving} className="button">
             {saving ? "Making your voice…" : "Use this recording"}
           </button>
         </>

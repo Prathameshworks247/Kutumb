@@ -33,14 +33,14 @@ export function Families() {
   if (recording) return <RecordVoice onSaved={() => setRecording(false)} />;
   return (
     <>
-      {error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
+      {error && <p role="alert" className="problem">{error}</p>}
       <section aria-labelledby="families" className="flex flex-col gap-3">
-        <h2 id="families" className="text-xl font-semibold">Your families</h2>
+        <h2 id="families">Your families</h2>
         {families?.length === 0 && <p>None yet. Create one, or open an invite link from a relative.</p>}
         <ul className="flex flex-col gap-2">
           {families?.map((family) => (
             <li key={family.id}>
-              <Link href={`/family/${family.id}`} className="block rounded-xl border-2 p-4 font-semibold">{family.name}</Link>
+              <Link href={`/family/${family.id}`} className="block rounded-3xl bg-ink/10 px-6 py-5 text-2xl font-semibold">{family.name}</Link>
             </li>
           ))}
         </ul>
@@ -48,11 +48,11 @@ export function Families() {
       <form onSubmit={create} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           New family name
-          <input name="name" required maxLength={30} className="rounded border p-3" />
+          <input name="name" required maxLength={30} className="field" />
         </label>
-        <button className="rounded bg-black p-3 text-white">Create family</button>
+        <button className="button">Create family</button>
       </form>
-      <button onClick={() => setRecording(true)} className="self-start underline">Record my voice again</button>
+      <button onClick={() => setRecording(true)} className="link self-start">Record my voice again</button>
     </>
   );
 }

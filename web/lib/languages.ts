@@ -16,6 +16,11 @@ export const LANGUAGES = {
 
 export type Language = keyof typeof LANGUAGES;
 
+/** Twelve languages, twelve evenly spaced hues. Used by .bubble and .avatar in globals.css. */
+export function languageColor(language: Language) {
+  return { "--hue": Object.keys(LANGUAGES).indexOf(language) * 30 + 75, "--tint": 0.075 } as React.CSSProperties;
+}
+
 export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
 }

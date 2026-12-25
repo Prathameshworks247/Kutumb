@@ -60,8 +60,8 @@ export function Family({ id }: { id: string }) {
   if (family === null) {
     return (
       <>
-        <p role="alert" className="rounded bg-red-100 p-3 text-red-900">You aren&apos;t in this family. Ask a relative for an invite link.</p>
-        <Link href="/" className="underline">Your families</Link>
+        <p role="alert" className="problem">You aren&apos;t in this family. Ask a relative for an invite link.</p>
+        <Link href="/" className="link">Your families</Link>
       </>
     );
   }
@@ -69,25 +69,25 @@ export function Family({ id }: { id: string }) {
 
   return (
     <>
-      {!inCall && <Link href="/" className="self-start underline">Your families</Link>}
-      <h2 className="text-xl font-semibold">{family.name}</h2>
-      {error && !inCall && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>}
+      {!inCall && <Link href="/" className="link self-start">Your families</Link>}
+      <h2>{family.name}</h2>
+      {error && !inCall && <p role="alert" className="problem">{error}</p>}
       {live && <FamilyCall familyId={id} live={live} onChange={setInCall} />}
       {!inCall && (
         <section aria-labelledby="members" className="flex flex-col gap-3">
-          <h3 id="members" className="font-semibold">Members</h3>
+          <h3 id="members">Members</h3>
           <ul className="flex flex-col gap-1">
             {family.family_members.map(({ user_id, profiles }) => (
               <li key={user_id}>{profiles.name}{user_id === me && " (you)"}</li>
             ))}
           </ul>
           {family.created_by === me && (
-            <button onClick={makeInvite} className="rounded border-2 border-black p-3">Invite someone</button>
+            <button onClick={makeInvite} className="button-quiet">Invite someone</button>
           )}
           {invite && (
             <label className="flex flex-col gap-1">
               Send this link to your relative. Anyone who has it can join for 7 days.
-              <input readOnly value={invite} onFocus={(event) => event.target.select()} className="rounded border p-3" />
+              <input readOnly value={invite} onFocus={(event) => event.target.select()} className="field" />
             </label>
           )}
         </section>

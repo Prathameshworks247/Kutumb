@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,10 +10,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       <body>
-        <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 p-6">
-          <h1 className="text-2xl font-semibold">Kutumb</h1>
+        <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 p-5 pb-16 sm:p-8">
+          <h1 className="text-2xl font-extrabold"><Link href="/">Kutumb</Link></h1>
           {children}
         </main>
       </body>

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type Language, LANGUAGES, languageColor } from "@/lib/languages";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
@@ -65,7 +66,7 @@ export function Account({ children }: { children: ReactNode }) {
     await loadProfile();
   });
 
-  const problem = error && <p role="alert" className="rounded bg-red-100 p-3 text-red-900">{error}</p>;
+  const problem = error && <p role="alert" className="problem">{error}</p>;
   if (userId === undefined || (userId && profile === undefined)) return problem || <p role="status">Loading…</p>;
 
   if (userId && profile) {
@@ -74,7 +75,7 @@ export function Account({ children }: { children: ReactNode }) {
         <p className="flex items-center justify-between gap-3">
           <span>Signed in as <strong>{profile.name}</strong></span>
           {/* "local" leaves your other devices signed in */}
-          <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="rounded border p-2">Sign out</button>
+          <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="link">Sign out</button>
         </p>
         {profile.voices ? children : <RecordVoice onSaved={loadProfile} />}
       </>
@@ -83,30 +84,47 @@ export function Account({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {!userId && <Welcome />}
       {problem}
       {userId ? (
         <Step key="name" onSubmit={saveName} busy={busy} label="What does your family call you?" button="Save">
-          <input name="value" required maxLength={30} autoComplete="name" autoFocus className="rounded border p-3" />
+          <input name="value" required maxLength={30} autoComplete="name" autoFocus className="field" />
         </Step>
       ) : phone ? (
         <Step
           key="code" onSubmit={checkCode} busy={busy} label={`Enter the 6-digit code for ${phone}`} button="Sign in"
           extra={
-            <button type="button" onClick={() => { setPhone(""); setError(""); }} className="self-start underline">
+            <button type="button" onClick={() => { setPhone(""); setError(""); }} className="link self-start">
               Use another number
             </button>
           }
         >
           <input
             name="value" required inputMode="numeric" pattern="\s*[0-9]{6}\s*" autoComplete="one-time-code" autoFocus
-            className="rounded border p-3 tracking-widest"
+            className="field tracking-widest"
           />
         </Step>
       ) : (
         <Step key="phone" onSubmit={sendCode} busy={busy} label="Your mobile number" button="Send code">
-          <input name="value" type="tel" required autoComplete="tel" placeholder="98765 43210" className="rounded border p-3" />
+          <input name="value" type="tel" required autoComplete="tel" placeholder="98765 43210" className="field" />
         </Step>
       )}
+    </>
+  );
+}
+
+/** What Kutumb is, and every language it speaks. */
+function Welcome() {
+  return (
+    <>
+      <p className="max-w-lg text-balance text-4xl font-bold leading-tight sm:text-5xl">Every voice, every language, one family call</p>
+      <ul aria-label="Languages" className="flex flex-wrap gap-2">
+        {Object.entries(LANGUAGES).map(([code, { native }]) => (
+          <li key={code} lang={code} style={languageColor(code as Language)} className="bubble rounded-full px-5 py-2 text-xl font-semibold">
+            {native}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
@@ -127,7 +145,7 @@ function Step({ label, button, busy, onSubmit, extra, children }: StepProps) {
         {label}
         {children}
       </label>
-      <button disabled={busy} className="rounded bg-black p-3 text-white disabled:opacity-50">
+      <button disabled={busy} className="button">
         {busy ? "One moment…" : button}
       </button>
       {extra}
