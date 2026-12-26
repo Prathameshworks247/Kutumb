@@ -5,15 +5,15 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { currentHost, readCallState } from "@/lib/host";
 import { shouldHear } from "@/lib/should-hear";
 import { api } from "@/lib/api";
-import { Bubbles } from "./bubbles";
+import { CallScreen, type Line } from "./call-screen";
 import { LanguageSelect } from "./language-select";
 
-type Line = { utteranceId: string; speakerId: string; speaker: string; lang: string; text: string };
 type Status = "idle" | "translating" | "paused";
 
 const person = (p: Participant) => ({ identity: p.identity, bubble: p.attributes.bubble, isAgent: p.isAgent });
 
 type FamilyCallProps = {
+  title: string;
   familyId: string;
   /** Names of who is in the call now, empty if there is none. */
   live: string[];
@@ -22,7 +22,7 @@ type FamilyCallProps = {
 };
 
 /** Starts or joins a family's call, then shows it. */
-export function FamilyCall({ familyId, live, onChange }: FamilyCallProps) {
+export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps) {
   const [call, setCall] = useState<{ room: Room; token: string } | null>(null);
   const [error, setError] = useState("");
   const [ended, setEnded] = useState(false);
@@ -72,7 +72,7 @@ export function FamilyCall({ familyId, live, onChange }: FamilyCallProps) {
     return () => { gone.current = true; };
   }, []);
 
-  if (call) return <Call room={call.room} token={call.token} onEnd={end} />;
+  if (call) return <Call title={title} room={call.room} token={call.token} onEnd={end} />;
   return (
     <form onSubmit={join} className="flex flex-col gap-4">
       {error && <p role="alert" className="problem">{error}</p>}
@@ -93,15 +93,14 @@ export function FamilyCall({ familyId, live, onChange }: FamilyCallProps) {
   );
 }
 
-type CallProps = { room: Room; token: string; onEnd: (reason?: DisconnectReason) => void };
+type CallProps = { title: string; room: Room; token: string; onEnd: (reason?: DisconnectReason) => void };
 
-function Call({ room, token, onEnd }: CallProps) {
+function Call({ title, room, token, onEnd }: CallProps) {
   const [, redraw] = useState(0);
   const [lines, setLines] = useState<Line[]>([]);
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [error, setError] = useState("");
   const audio = useRef<HTMLDivElement>(null);
-  const lastLine = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     const holder = audio.current;
@@ -129,7 +128,7 @@ function Call({ room, token, onEnd }: CallProps) {
       if (topic === "transcript") {
         // Looked up now, because they may have left by the time this is drawn again.
         const speaker = room.getParticipantByIdentity(message.speakerId)?.name ?? "Someone";
-        setLines((old) => [...old, { ...message, speaker }]);
+        setLines((old) => [...old, { id: message.utteranceId, speaker, lang: message.lang, text: message.text }]);
       }
       if (topic === "status") setStatus((old) => ({ ...old, [message.speakerId]: message.state }));
     };
@@ -164,10 +163,6 @@ function Call({ room, token, onEnd }: CallProps) {
     };
   }, [room, onEnd]);
 
-  useEffect(() => {
-    lastLine.current?.scrollIntoView({ block: "nearest" });
-  }, [lines]);
-
   const me = room.localParticipant;
   const everyone = [me, ...room.remoteParticipants.values()];
   const people = everyone.filter((p) => !p.isAgent);
@@ -179,25 +174,20 @@ function Call({ room, token, onEnd }: CallProps) {
 
   async function asHost(action: "move" | "end", details = {}) {
     setError("");
-    await api(`/api/call/${action}`, { method: "POST", body: JSON.stringify({ token, ...details }) })
-      .catch((problem: Error) => setError(problem.message));
+    try {
+      await api(`/api/call/${action}`, { method: "POST", body: JSON.stringify({ token, ...details }) });
+      return true;
+    } catch (problem) {
+      setError((problem as Error).message);
+      return false;
+    }
   }
 
   return (
     <>
       <div ref={audio} hidden />
-      {error && <p role="alert" className="problem">{error}</p>}
-      {!translatorHere && (
-        <p role="status" className="notice">
-          Translation isn&apos;t running. You can still hear people who share your language.
-        </p>
-      )}
-      {people.some((p) => status[p.identity] === "paused") && (
-        <p role="alert" className="notice">
-          Translation is paused: the Sarvam account is out of credit or over its limit.
-        </p>
-      )}
-      <Bubbles
+      <CallScreen
+        title={title}
         people={people.map((p) => ({
           identity: p.identity,
           name: p.name || "Someone",
@@ -208,40 +198,21 @@ function Call({ room, token, onEnd }: CallProps) {
           isMuted: !p.isMicrophoneEnabled,
           isTranslating: status[p.identity] === "translating",
         }))}
+        lines={lines}
         onMove={host === me.identity ? (identity, bubble) => asHost("move", { identity, bubble }) : undefined}
-      />
-      <div className="flex gap-3">
-        <button
-          onClick={() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled).then(() => setError(""), () => setError("Allow the microphone for this page, then unmute."))}
-          disabled={!me.permissions?.canPublish}
-          className="button-quiet flex-1"
-        >
-          {me.isMicrophoneEnabled ? "Mute" : "Unmute"}
-        </button>
-        <button onClick={() => room.disconnect()} className="button-stop flex-1">
-          Leave
-        </button>
-      </div>
-      {host === me.identity && (
-        <button onClick={() => confirm("End the call for everyone?") && asHost("end")} className="link self-center">
-          End call for everyone
-        </button>
-      )}
-      {!room.canPlaybackAudio && (
-        <button onClick={() => room.startAudio()} className="button">
-          Turn on sound
-        </button>
-      )}
-      <section aria-labelledby="transcript" className="flex flex-col gap-2">
-        <h2 id="transcript">Transcript</h2>
-        <ol aria-live="polite" className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-          {lines.map((line, index) => (
-            <li key={`${line.utteranceId}-${line.lang}`} lang={line.lang} ref={index === lines.length - 1 ? lastLine : null}>
-              <strong>{line.speaker}:</strong> {line.text}
-            </li>
-          ))}
-        </ol>
-      </section>
+        onMute={() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled).then(() => setError(""), () => setError("Allow the microphone for this page, then unmute."))}
+        onLeave={() => room.disconnect()}
+        onEnd={host === me.identity ? () => asHost("end") : undefined}
+      >
+        {error && <p role="alert" className="problem">{error}</p>}
+        {!translatorHere && (
+          <p role="status" className="notice">Translation isn&apos;t running. You can still hear people who share your language.</p>
+        )}
+        {people.some((p) => status[p.identity] === "paused") && (
+          <p role="alert" className="notice">Translation is paused: the Sarvam account is out of credit or over its limit.</p>
+        )}
+        {!room.canPlaybackAudio && <button onClick={() => room.startAudio()} className="control self-center">Turn on sound</button>}
+      </CallScreen>
     </>
   );
 }

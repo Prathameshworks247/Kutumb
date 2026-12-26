@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
-import { type Language, LANGUAGES, languageColor } from "@/lib/languages";
+import Link from "next/link";
+import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type Language, LANGUAGES, languageHue } from "@/lib/languages";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
@@ -72,7 +73,7 @@ export function Account({ children }: { children: ReactNode }) {
   if (userId && profile) {
     return (
       <>
-        <p className="flex items-center justify-between gap-3">
+        <p className="chrome flex items-center justify-between gap-3">
           <span>Signed in as <strong>{profile.name}</strong></span>
           {/* "local" leaves your other devices signed in */}
           <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="link">Sign out</button>
@@ -120,11 +121,15 @@ function Welcome() {
       <p className="max-w-lg text-balance text-4xl font-bold leading-tight sm:text-5xl">Every voice, every language, one family call</p>
       <ul aria-label="Languages" className="flex flex-wrap gap-2">
         {Object.entries(LANGUAGES).map(([code, { native }]) => (
-          <li key={code} lang={code} style={languageColor(code as Language)} className="bubble rounded-full px-5 py-2 text-xl font-semibold">
+          <li
+            key={code} lang={code} style={{ "--hue": languageHue(code as Language) } as CSSProperties}
+            className="orb-look grid size-20 place-items-center rounded-full text-lg font-bold sm:size-23"
+          >
             {native}
           </li>
         ))}
       </ul>
+      <Link href="/demo" className="link self-start">Try the call screen without signing in</Link>
     </>
   );
 }

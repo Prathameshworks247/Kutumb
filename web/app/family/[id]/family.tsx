@@ -72,7 +72,7 @@ export function Family({ id }: { id: string }) {
       {!inCall && <Link href="/" className="link self-start">Your families</Link>}
       <h2>{family.name}</h2>
       {error && !inCall && <p role="alert" className="problem">{error}</p>}
-      {live && <FamilyCall familyId={id} live={live} onChange={setInCall} />}
+      {live && <FamilyCall title={family.name} familyId={id} live={live} onChange={setInCall} />}
       {!inCall && (
         <section aria-labelledby="members" className="flex flex-col gap-3">
           <h3 id="members">Members</h3>
