@@ -95,6 +95,7 @@ export function IndiaWorld(props: Props) {
 
   // The sky, and light or dark text on top of it.
   useEffect(() => {
+    if (failed) return; // the flat map has a light page
     const paint = () => {
       const sky = skyAt(hour ?? hourInIndia(new Date()));
       box.current?.style.setProperty("background", `linear-gradient(${sky.top}, ${sky.bottom})`);
