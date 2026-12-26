@@ -143,6 +143,7 @@ export function Stage({ people, onMove }: Props) {
               data-voice={people.some((p) => languageOf(p) === language && (p.isSpeaking || p.isTranslating))}
               className="orb"
               style={{
+                opacity: place ? 1 : 0,
                 "--n": ALL.indexOf(language),
                 "--x": `${place?.x ?? size.width / 2}px`,
                 "--y": `${place?.y ?? size.height}px`,

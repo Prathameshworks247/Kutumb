@@ -1,6 +1,6 @@
 "use client";
 
-import { DisconnectReason, type Participant, type RemoteTrack, Room, RoomEvent, Track } from "livekit-client";
+import { DisconnectReason, type Participant, type RemoteTrack, Room, RoomEvent, Track, TrackEvent } from "livekit-client";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { currentHost, readCallState } from "@/lib/host";
 import { shouldHear } from "@/lib/should-hear";
@@ -120,9 +120,11 @@ function Call({ title, room, token, onEnd }: CallProps) {
       me.setMicrophoneEnabled(true).catch(() => setError("Allow the microphone for this page, then unmute."));
     };
     const play = (track: RemoteTrack) => {
-      if (track.kind === Track.Kind.Audio) holder?.append(track.attach());
+      if (track.kind !== Track.Kind.Audio) return;
+      holder?.append(track.attach());
+      // By the time TrackUnsubscribed fires, LiveKit has already let go of the element.
+      track.on(TrackEvent.ElementDetached, (element) => element.remove());
     };
-    const stop = (track: RemoteTrack) => track.detach().forEach((element) => element.remove());
     const receive = (payload: Uint8Array, _from: unknown, _kind: unknown, topic?: string) => {
       const message = JSON.parse(new TextDecoder().decode(payload));
       if (topic === "transcript") {
@@ -147,7 +149,6 @@ function Call({ title, room, token, onEnd }: CallProps) {
     ] as const;
     for (const change of changes) room.on(change, update);
     room.on(RoomEvent.TrackSubscribed, play);
-    room.on(RoomEvent.TrackUnsubscribed, stop);
     room.on(RoomEvent.DataReceived, receive);
     room.on(RoomEvent.Disconnected, onEnd);
     room.on(RoomEvent.ParticipantPermissionsChanged, openMic);
@@ -156,7 +157,6 @@ function Call({ title, room, token, onEnd }: CallProps) {
     return () => {
       for (const change of changes) room.off(change, update);
       room.off(RoomEvent.TrackSubscribed, play);
-      room.off(RoomEvent.TrackUnsubscribed, stop);
       room.off(RoomEvent.DataReceived, receive);
       room.off(RoomEvent.Disconnected, onEnd);
       room.off(RoomEvent.ParticipantPermissionsChanged, openMic);

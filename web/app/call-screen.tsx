@@ -1,7 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { isLanguage, type Language, LANGUAGES } from "@/lib/languages";
+import { subtitles } from "@/lib/subtitles";
 import { type Person, Stage } from "./stage";
 
 export type Line = { id: string; speaker: string; lang: string; text: string };
@@ -50,7 +51,7 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
         {recent && (
           <p key={recent.id + recent.lang} lang={recent.lang}>
             <span className="mb-1 block font-sans text-base text-muted">{recent.speaker}</span>
-            {recent.text}
+            <Subtitles text={recent.text} />
           </p>
         )}
       </div>
@@ -91,6 +92,19 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
       </dialog>
     </div>
   );
+}
+
+/** Shows long speech a sentence at a time, at about the pace it is spoken. */
+function Subtitles({ text }: { text: string }) {
+  const [shown, setShown] = useState(0);
+  const parts = subtitles(text);
+  const wait = shown < parts.length - 1 ? Math.max(1500, parts[shown].length * 70) : 0;
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setShown(shown + 1), wait);
+    return () => clearTimeout(timer);
+  }, [shown, wait]);
+  return parts[shown];
 }
 
 function Microphone({ off }: { off?: boolean }) {
