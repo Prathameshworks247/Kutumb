@@ -60,7 +60,7 @@ export function Stage({ people, onMove }: Props) {
   // From whoever is being translated to everyone who hears the translation.
   const ribbons = people.flatMap((speaker) => {
     const from = languageOf(speaker);
-    if (!speaker.isTranslating || !from) return [];
+    if (!speaker.isTranslating || !from || !size.width) return [];
     return people.flatMap((listener) => {
       const to = languageOf(listener);
       if (!to || to === from) return [];
@@ -115,6 +115,21 @@ export function Stage({ people, onMove }: Props) {
 
   return (
     <div ref={box} className="stage relative min-h-0 flex-1 select-none" data-dragging={Boolean(drag)}>
+      {/* Sound rings around each open bubble. They travel outwards while someone in it speaks. */}
+      <div aria-hidden className="ring-layer"><div className="absolute left-16 top-24">
+      {open.map(({ language, people: inside }) => {
+        const place = places.bubbles[language];
+        return place && (
+          <div
+            key={language} className="rings"
+            data-voice={people.some((p) => inside.includes(p.identity) && (p.isSpeaking || p.isTranslating))}
+            style={{ "--x": `${place.x}px`, "--y": `${place.y}px`, "--r": `${place.r}px` } as CSSProperties}
+          >
+            {[1, 2, 3, 4, 5].map((ring) => <i key={ring} style={{ "--ring": ring } as CSSProperties} />)}
+          </div>
+        );
+      })}
+      </div></div>
       <ul aria-label="Languages">
         {ALL.map((language) => {
           const place = places.bubbles[language];
@@ -124,10 +139,11 @@ export function Stage({ people, onMove }: Props) {
             <li
               key={language}
               aria-hidden={!isOpen}
-              data-language={language} data-open={isOpen} data-over={over === language} data-small={isOpen && place!.r < 90}
+              data-language={language} data-open={isOpen} data-over={over === language} data-small={isOpen && (place?.r ?? 0) < 100}
               data-voice={people.some((p) => languageOf(p) === language && (p.isSpeaking || p.isTranslating))}
               className="orb"
               style={{
+                "--n": ALL.indexOf(language),
                 "--x": `${place?.x ?? size.width / 2}px`,
                 "--y": `${place?.y ?? size.height}px`,
                 "--r": `${place?.r ?? 0}px`,
@@ -159,10 +175,11 @@ export function Stage({ people, onMove }: Props) {
             <li
               key={person.identity}
               data-person={person.name} data-in={language ?? "waiting"} data-dragged={isDragged}
-              data-tiny={!isDragged && language !== undefined && places.bubbles[language]!.r < TINY}
+              data-tiny={!isDragged && language !== undefined && (places.bubbles[language]?.r ?? 0) < TINY}
               data-voice={person.isSpeaking || person.isTranslating}
               className="face"
               style={{
+                "--n": language ? ALL.indexOf(language) : 0,
                 "--x": `${place.x}px`,
                 "--y": `${place.y}px`,
                 "--r": `${place.r}px`,

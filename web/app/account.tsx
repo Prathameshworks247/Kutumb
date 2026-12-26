@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { LANGUAGES } from "@/lib/languages";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
@@ -114,6 +114,12 @@ export function Account({ children }: { children: ReactNode }) {
   );
 }
 
+/** Where each language floats around the headline on wide screens: left %, top %, and size. */
+const PEARLS = [
+  [12, 24, 1.25], [84, 16, 1.1], [23, 50, 1.45], [93, 42, 0.85], [77, 47, 1.5], [5, 58, 0.9],
+  [88, 74, 1.2], [14, 82, 1.1], [27, 17, 0.8], [73, 80, 0.8], [28, 79, 0.75], [71, 24, 0.75],
+];
+
 /** What Kutumb is, and every language it speaks. */
 function Welcome() {
   return (
@@ -121,8 +127,15 @@ function Welcome() {
       <p className="text-balance font-display text-4xl leading-[1.08] tracking-tight sm:text-6xl">Every voice, every language, one family call</p>
       <p className="max-w-md text-balance text-muted">Speak the way you do at home. Your family hears you in their own language, still in your voice.</p>
       <Link href="/demo" className="button-quiet">See a demo call</Link>
-      <ul aria-label="Languages" className="flex flex-wrap justify-center gap-x-6 gap-y-2 pt-4 text-muted">
-        {Object.entries(LANGUAGES).map(([code, { native }]) => <li key={code} lang={code}>{native}</li>)}
+      <ul aria-label="Languages" className="pearls">
+        {Object.entries(LANGUAGES).map(([code, { native }], n) => {
+          const [x, y, size] = PEARLS[n];
+          return (
+            <li key={code} lang={code} className="pearl" style={{ "--n": n, "--x": `${x}%`, "--y": `${y}%`, "--size": size } as CSSProperties}>
+              {native}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

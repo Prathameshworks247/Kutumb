@@ -56,17 +56,37 @@
   .call .glow[data-voice="true"] { opacity: 1; }
   @keyframes wash { from { opacity: 1; scale: 1.5 2.4; } }
 
-  .orb, .face { @apply absolute left-0 top-0; translate: calc(var(--x) - 50%) calc(var(--y) - var(--r)); }
+  .orb, .face, .rings { @apply absolute left-0 top-0; translate: calc(var(--x) - 50%) calc(var(--y) - var(--r)); }
   .orb {
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    @apply rounded-full border border-line bg-white text-center;
+    @apply text-center;
     width: calc(var(--r) * 2);
     height: calc(var(--r) * 2);
     font-size: calc(var(--r) * 0.25);
-    box-shadow: 0 1px 2px rgb(32 34 46 / 0.04), 0 18px 40px -18px rgb(67 83 208 / 0.28);
+    animation: drift calc(7s + var(--n) * 0.6s) ease-in-out calc(var(--n) * -1.9s) infinite alternate;
     transition: translate 0.6s var(--ease), width 0.6s var(--ease), height 0.6s var(--ease), scale 0.25s var(--ease),
       font-size 0.4s, border-color 0.3s, background 0.3s;
   }
+  /* A pearl: lit from above, with a cool rim and a warm edge underneath. */
+  .orb, .pearl {
+    @apply rounded-full border border-white;
+    background: radial-gradient(circle at 36% 22%, white 30%, #f6f7ff 58%, #dfe4ff 88%, #ccd4ff);
+    box-shadow: 0 0 0 1px rgb(67 83 208 / 0.13), inset 0 -10px 22px -12px rgb(255 122 26 / 0.3),
+      0 2px 4px rgb(32 34 46 / 0.05), 0 26px 50px -20px rgb(67 83 208 / 0.45);
+  }
+  @keyframes drift { from { transform: translate(-3px, 4px); } to { transform: translate(3px, -5px); } }
+  .face:not([data-dragged="true"]) { animation: drift calc(7s + var(--n) * 0.6s) ease-in-out calc(var(--n) * -1.9s) infinite alternate; }
+
+  .ring-layer { @apply pointer-events-none absolute -inset-x-16 -bottom-8 -top-24 overflow-hidden; mask-image: linear-gradient(black 78%, transparent); }
+  .rings { width: calc(var(--r) * 2); height: calc(var(--r) * 2); transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .rings i {
+    @apply absolute rounded-full border;
+    inset: calc(var(--ring) * var(--r) * -0.24);
+    border-color: rgb(67 83 208 / calc(0.24 - var(--ring) * 0.04));
+  }
+  .rings[data-voice="true"] i { @apply border-saffron; border-width: 1.5px; animation: ring 2.8s linear calc(var(--ring) * -0.56s) infinite; inset: 0; }
+  @keyframes ring { from { scale: 1; opacity: 0.85; } to { scale: 2.9; opacity: 0; } }
+
   .orb::before {
     @apply absolute inset-0 rounded-full;
     content: "";
@@ -75,11 +95,10 @@
     transition: opacity 0.6s;
   }
   .orb[data-voice="true"]::before { opacity: 1; }
-  .orb[data-open="false"] { font-size: calc(var(--r) * 0.36); box-shadow: none; }
+  .orb[data-open="false"] { font-size: calc(var(--r) * 0.38); }
   .orb-name { @apply absolute inset-x-0 font-display font-medium leading-none; top: 14%; }
   .orb[data-open="false"] .orb-name { @apply font-sans; top: 50%; translate: 0 -45%; }
   .orb-english { @apply absolute inset-x-0 leading-none text-muted; top: 28%; font-size: max(12px, 0.38em); }
-  .stage[data-dragging="true"] .orb { border-color: #b9bcc8; }
   .stage[data-dragging="true"] .orb[data-over="true"] { @apply border-indigo; background: #eef1ff; scale: 1.05; box-shadow: 0 0 0 1px var(--color-indigo), 0 0 0 7px rgb(67 83 208 / 0.12); }
   .stage[data-dragging="true"] .orb[data-open="false"][data-over="true"] { scale: 1.45; z-index: 1; }
 
@@ -130,4 +149,21 @@
   @media (prefers-reduced-motion: reduce) {
     .call *, .call *::before, .call *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
+}
+
+/* The languages on the welcome page */
+@layer components {
+  .pearls { @apply flex max-w-md flex-wrap items-center justify-center gap-2 pt-2; }
+  .pearls .pearl {
+    @apply grid place-items-center font-medium;
+    width: calc(var(--size) * 4.4rem);
+    height: calc(var(--size) * 4.4rem);
+    font-size: calc(var(--size) * 0.95rem);
+    animation: drift calc(7s + var(--n) * 0.6s) ease-in-out calc(var(--n) * -1.9s) infinite alternate;
+  }
+  @media (min-width: 64rem) {
+    .pearls { @apply absolute inset-x-0 top-0 -z-10 mx-auto h-[52rem] max-w-[90rem] p-0; }
+    .pearls .pearl { @apply absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: calc(var(--size) * 6.2rem); height: calc(var(--size) * 6.2rem); font-size: calc(var(--size) * 1.3rem); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pearls .pearl { animation: none; } }
 }

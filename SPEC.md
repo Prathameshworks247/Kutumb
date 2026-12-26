@@ -41,7 +41,7 @@ There is one host per call, and the host is also a participant in a bubble.
    - They **hear the original, untranslated audio** of everyone.
    - They **cannot speak**: they're muted, with publish permission denied.
    - They see a "Waiting for host to place you" screen.
-4. The host sees joiners in the waiting area and **drags each one into a bubble**, which picks the language. Languages nobody is in yet sit in a row of small bubbles along the bottom, and open when someone is dropped in.
+4. The host sees joiners in the waiting area and **drags each one into a bubble**, which picks the language. Languages nobody is in yet float as small bubbles between the others, and open where someone is dropped in.
 5. Once placed, the person can speak, and hears translated audio for their bubble.
 
 ### 3.4 In a call
