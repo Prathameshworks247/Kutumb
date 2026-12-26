@@ -29,7 +29,11 @@ export function Ribbons({ lines, width, height }: { lines: { from: End; to: End 
         const reach = Math.min(1, seconds / 0.7); // it sets off from the speaker, then keeps flowing
         // Long ones curve down or sideways, so they pass beside the people in between.
         const side = dx > 0 || (dx === 0 && dy < 0) ? 1 : -1;
-        const curve = length > 420 ? length * 0.22 * side : 0;
+        const bend = length > 420 ? length * 0.22 * side : 0;
+        const [middleY, slope] = [(from.y + to.y) / 2, dx / length];
+        // Flatten the curve if it would leave the stage.
+        const lowest = Math.min(height - 24, Math.max(24, middleY + slope * bend));
+        const curve = bend && Math.abs(slope) > 0.2 ? (lowest - middleY) / slope : bend;
         const point = (along: number, strand: number) => {
           const middle = Math.sin(along * Math.PI);
           const wave = middle * (5 + strand * 4) * Math.sin((along * length) / 38 - seconds * 5 + strand * 1.1);
