@@ -126,7 +126,7 @@ function Welcome() {
     <div className="flex flex-col items-center gap-6 pb-4 pt-16 text-center sm:pt-24">
       <p className="text-balance font-display text-4xl leading-[1.08] tracking-tight sm:text-6xl">Every voice, every language, one family call</p>
       <p className="max-w-md text-balance text-muted">Speak the way you do at home. Your family hears you in their own language, still in your voice.</p>
-      <Link href="/demo" className="button-quiet">See a demo call</Link>
+      <Link href="/demo/family" className="button-quiet">Meet a demo family</Link>
       <ul aria-label="Languages" className="pearls">
         {Object.entries(LANGUAGES).map(([code, { native }], n) => {
           const [x, y, size] = PEARLS[n];

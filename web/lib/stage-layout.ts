@@ -23,7 +23,7 @@ function chance(a: number, b: number, c: number) {
 }
 
 /** Pushes bodies apart until none are closer than the gap. Returns whether that worked. */
-function settle(bodies: Body[], width: number, height: number, gap: number) {
+export function settle(bodies: Body[], width: number, height: number, gap: number) {
   for (let step = 0; step < 90; step++) {
     for (const body of bodies) {
       if (body.fixed) continue;

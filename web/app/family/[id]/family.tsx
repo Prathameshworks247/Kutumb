@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { FamilyCall } from "@/app/call";
+import { HometownSelect, IndiaMap } from "@/app/india-map";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
 type Details = {
   name: string;
   created_by: string;
-  family_members: { user_id: string; profiles: { name: string } }[];
+  family_members: { user_id: string; profiles: { name: string; hometown: string | null } }[];
 };
 
 const REFRESH_MS = 5000;
@@ -25,7 +26,7 @@ export function Family({ id }: { id: string }) {
 
   const refresh = useCallback(async () => {
     const [details, session, call] = await Promise.all([
-      supabase().from("families").select("name, created_by, family_members(user_id, profiles(name))").eq("id", id).maybeSingle<Details>(),
+      supabase().from("families").select("name, created_by, family_members(user_id, profiles(name, hometown))").eq("id", id).maybeSingle<Details>(),
       supabase().auth.getSession(),
       api(`/api/families/${id}/call`).catch(() => null),
     ]);
@@ -47,6 +48,12 @@ export function Family({ id }: { id: string }) {
       document.removeEventListener("visibilitychange", check);
     };
   }, [refresh, inCall, family === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveHometown(hometown: string | null) {
+    const { error } = await supabase().from("profiles").update({ hometown }).eq("id", me);
+    if (error) return setError(`Couldn't save your hometown. ${error.message}`);
+    await refresh();
+  }
 
   async function makeInvite() {
     const { data, error } = await supabase().rpc("create_invite", { family: id });
@@ -70,7 +77,18 @@ export function Family({ id }: { id: string }) {
   return (
     <>
       {!inCall && <Link href="/" className="link self-start">Your families</Link>}
-      <h2>{family.name}</h2>
+      <h2 className={inCall ? undefined : "text-center text-4xl sm:text-5xl"}>{family.name}</h2>
+      {!inCall && (
+        <IndiaMap
+          people={family.family_members.map(({ user_id, profiles }) => ({
+            id: user_id,
+            ...profiles,
+            isMe: user_id === me,
+            // shortcut: matched by name, so two relatives called the same both light up. Send ids if that happens.
+            inCall: live?.includes(profiles.name) ?? false,
+          }))}
+        />
+      )}
       {error && !inCall && <p role="alert" className="problem">{error}</p>}
       {live && <FamilyCall title={family.name} familyId={id} live={live} onChange={setInCall} />}
       {!inCall && (
@@ -78,9 +96,13 @@ export function Family({ id }: { id: string }) {
           <h3 id="members">Members</h3>
           <ul className="flex flex-col gap-1">
             {family.family_members.map(({ user_id, profiles }) => (
-              <li key={user_id}>{profiles.name}{user_id === me && " (you)"}</li>
+              <li key={user_id} className="flex justify-between gap-4">
+                <span>{profiles.name}{user_id === me && " (you)"}</span>
+                <span className="text-muted">{profiles.hometown}</span>
+              </li>
             ))}
           </ul>
+          <HometownSelect value={family.family_members.find((m) => m.user_id === me)?.profiles.hometown ?? null} onChange={saveHometown} />
           {family.created_by === me && (
             <button onClick={makeInvite} className="button-quiet">Invite someone</button>
           )}

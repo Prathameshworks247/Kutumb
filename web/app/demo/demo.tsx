@@ -67,7 +67,7 @@ export function Demo() {
         return true;
       }}
       onMute={() => setMuted(!muted)}
-      onLeave={() => router.push("/")}
+      onLeave={() => router.push("/demo/family")}
     />
   );
 }

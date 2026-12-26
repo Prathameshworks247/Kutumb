@@ -32,7 +32,7 @@ There is one host per call, and the host is also a participant in a bubble.
 - Any user can **create a family** (name) and becomes its creator.
 - The creator shares an **invite link** (`/invite/{token}`). Whoever opens it, after signing in and finishing onboarding, joins the family.
 - A user can belong to more than one family.
-- The family page lists members and shows a **"Call live — Join"** banner while a call is running. There is no ringing or push notification.
+- The family page shows a map of India with each member at their hometown, which they pick themselves. It lists members and shows a **"Call live — Join"** banner while a call is running. There is no ringing or push notification.
 
 ### 3.3 Starting and joining a call
 1. A member taps **Start call** on the family page and becomes the **host**. They are placed in a bubble straight away and pick their own language.

@@ -1,7 +1,7 @@
 -- Who may read and change what. Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id) values
   ('a0000000-0000-0000-0000-000000000001'), ('b0000000-0000-0000-0000-000000000002'), ('c0000000-0000-0000-0000-000000000003');
@@ -14,6 +14,7 @@ grant all on seen to authenticated;
 -- Aai signs up and creates a family
 select pg_temp.become('a0000000-0000-0000-0000-000000000001');
 insert into profiles values (auth.uid(), 'आई');
+update profiles set hometown = 'Pune';
 select throws_ok($$ insert into profiles values ('b0000000-0000-0000-0000-000000000002', 'Fake') $$, '42501', null, 'cannot create a profile for someone else');
 select throws_ok($$ update profiles set name = '  ' $$, '23514', null, 'a blank name is refused');
 insert into seen (family) select create_family(' Patil ');
@@ -37,6 +38,7 @@ select throws_ok($$ insert into family_members select family, auth.uid() from se
 select is(accept_invite((select invite from seen)), (select family from seen), 'the invite works');
 select lives_ok('select accept_invite((select invite from seen))', 'and opening it twice is fine');
 select is((select count(*)::int from profiles), 2, 'relatives read each other''s names');
+select is((select count(hometown)::int from profiles), 1, 'and hometowns');
 select is_empty('select user_id from voices', 'but not each other''s voice');
 select throws_ok('select voice_id from voices', '42501', null, 'and nobody reads a voice id');
 select throws_ok('select create_invite((select family from seen))', 'P0001', null, 'only the creator invites');

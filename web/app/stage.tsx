@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 import { isLanguage, type Language, LANGUAGES } from "@/lib/languages";
+import { firstLetter } from "@/lib/name";
 import { bubbleAt, layoutStage, TINY } from "@/lib/stage-layout";
 import { Ribbons } from "./ribbons";
 
@@ -232,9 +233,4 @@ function MutedIcon() {
       <path d="M9 9v3a3 3 0 0 0 5 2.2M15 11V6a3 3 0 0 0-5.7-1.3M6 11a6 6 0 0 0 9.5 4.9M12 18v3M4 4l16 16" />
     </svg>
   );
-}
-
-/** The first letter with its vowel sign, so मीरा gives मी and not म. */
-function firstLetter(name: string) {
-  return [...new Intl.Segmenter().segment(name)][0]?.segment.toUpperCase();
 }
