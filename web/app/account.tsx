@@ -76,7 +76,7 @@ export function Account({ children }: { children: ReactNode }) {
         <p className="chrome flex items-center justify-between gap-3 text-base">
           <span>Signed in as <strong>{profile.name}</strong></span>
           {/* "local" leaves your other devices signed in */}
-          <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="link">Sign out</button>
+          <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="link world-link">Sign out</button>
         </p>
         {profile.voices ? children : <RecordVoice onSaved={loadProfile} />}
       </>

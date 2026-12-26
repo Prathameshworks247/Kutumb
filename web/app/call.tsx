@@ -1,11 +1,15 @@
 "use client";
 
-import { DisconnectReason, type Participant, type RemoteTrack, Room, RoomEvent, Track, TrackEvent } from "livekit-client";
+import { DisconnectReason, type Participant, type RemoteParticipant, type RemoteTrack, type RemoteTrackPublication, Room, RoomEvent, Track, TrackEvent } from "livekit-client";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { currentHost, readCallState } from "@/lib/host";
 import { shouldHear } from "@/lib/should-hear";
 import { api } from "@/lib/api";
+import { type Keepsake, meet, newKeepsake, weave } from "@/lib/keepsake";
+import { VoiceMeter } from "@/lib/voice-meter";
 import { CallScreen, type Line } from "./call-screen";
+import type { Spots } from "./india-world";
+import { KeepsakeDialog } from "./keepsake";
 import { LanguageSelect } from "./language-select";
 
 type Status = "idle" | "translating" | "paused";
@@ -17,13 +21,16 @@ type FamilyCallProps = {
   familyId: string;
   /** Names of who is in the call now, empty if there is none. */
   live: string[];
+  /** Where everyone is on the map, for the way into the call. */
+  spots: { current: Spots };
   /** Tells the page whether you are in the call. */
   onChange: (inCall: boolean) => void;
 };
 
 /** Starts or joins a family's call, then shows it. */
-export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps) {
-  const [call, setCall] = useState<{ room: Room; token: string } | null>(null);
+export function FamilyCall({ title, familyId, live, spots, onChange }: FamilyCallProps) {
+  const [call, setCall] = useState<{ room: Room; token: string; origins: Spots } | null>(null);
+  const [keepsake, setKeepsake] = useState<Keepsake | null>(null);
   const [error, setError] = useState("");
   const [ended, setEnded] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -40,7 +47,7 @@ export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps)
       // Subscribing by hand is what keeps each person to their own language.
       await next.connect(answer.url, answer.token, { autoSubscribe: false });
       if (gone.current) return void next.disconnect();
-      setCall({ room: next, token: answer.token });
+      setCall({ room: next, token: answer.token, origins: { ...spots.current } });
       onChange(true);
     } catch (problem) {
       setError((problem as Error).message);
@@ -49,8 +56,9 @@ export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps)
     }
   }
 
-  const end = useCallback((reason?: DisconnectReason) => {
+  const end = useCallback((reason: DisconnectReason | undefined, made: Keepsake) => {
     setCall(null);
+    if (made.said.length > 0) setKeepsake({ ...made, ended: Date.now() });
     onChange(false);
     setEnded(reason === DisconnectReason.ROOM_DELETED);
     if (reason !== DisconnectReason.ROOM_DELETED && reason !== DisconnectReason.CLIENT_INITIATED) setError("You were disconnected. Join again to get back in.");
@@ -72,8 +80,10 @@ export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps)
     return () => { gone.current = true; };
   }, []);
 
-  if (call) return <Call title={title} room={call.room} token={call.token} onEnd={end} />;
+  if (call) return <Call title={title} room={call.room} token={call.token} origins={call.origins} onEnd={end} />;
   return (
+    <>
+    {keepsake && <KeepsakeDialog keepsake={keepsake} onClose={() => setKeepsake(null)} />}
     <form onSubmit={join} className="card flex flex-col gap-4">
       {error && <p role="alert" className="problem">{error}</p>}
       {ended && live.length === 0 && <p role="status">The call has ended.</p>}
@@ -90,12 +100,15 @@ export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps)
         {joining ? "Joining…" : live.length > 0 ? "Join call" : "Start call"}
       </button>
     </form>
+    </>
   );
 }
 
-type CallProps = { title: string; room: Room; token: string; onEnd: (reason?: DisconnectReason) => void };
+type CallProps = { title: string; room: Room; token: string; origins: Spots; onEnd: (reason: DisconnectReason | undefined, keepsake: Keepsake) => void };
 
-function Call({ title, room, token, onEnd }: CallProps) {
+function Call({ title, room, token, origins, onEnd }: CallProps) {
+  const [meter] = useState(() => new VoiceMeter());
+  const [keepsake] = useState(() => newKeepsake(title));
   const [, redraw] = useState(0);
   const [lines, setLines] = useState<Line[]>([]);
   const [status, setStatus] = useState<Record<string, Status>>({});
@@ -104,6 +117,8 @@ function Call({ title, room, token, onEnd }: CallProps) {
 
   useEffect(() => {
     const holder = audio.current;
+    const heard = new Set<string>();
+    const here = () => [room.localParticipant, ...room.remoteParticipants.values()].filter((p) => !p.isAgent);
     const update = () => {
       for (const participant of room.remoteParticipants.values()) {
         for (const publication of participant.trackPublications.values()) {
@@ -111,6 +126,9 @@ function Call({ title, room, token, onEnd }: CallProps) {
           if (publication.isDesired !== wanted) publication.setSubscribed(wanted);
         }
       }
+      meet(keepsake, here().map((p) => ({ identity: p.identity, name: p.name || "Someone", bubble: p.attributes.bubble })));
+      const mine = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track;
+      if (mine) meter.listen(room.localParticipant.identity, mine.mediaStreamTrack);
       redraw((n) => n + 1);
     };
     // Waiting people may not speak. The mic opens once, when the host places them; after that, mute is theirs.
@@ -119,11 +137,15 @@ function Call({ title, room, token, onEnd }: CallProps) {
       if (!me.permissions?.canPublish || me.getTrackPublication(Track.Source.Microphone)) return;
       me.setMicrophoneEnabled(true).catch(() => setError("Allow the microphone for this page, then unmute."));
     };
-    const play = (track: RemoteTrack) => {
+    const play = (track: RemoteTrack, publication: RemoteTrackPublication, from: RemoteParticipant) => {
       if (track.kind !== Track.Kind.Audio) return;
       holder?.append(track.attach());
       // By the time TrackUnsubscribed fires, LiveKit has already let go of the element.
-      track.on(TrackEvent.ElementDetached, (element) => element.remove());
+      track.on(TrackEvent.ElementDetached, (element) => {
+        element.remove();
+        meter.forget(track.mediaStreamTrack);
+      });
+      meter.listen(/^tr:(.+):[^:]+$/.exec(publication.trackName)?.[1] ?? from.identity, track.mediaStreamTrack);
     };
     const receive = (payload: Uint8Array, _from: unknown, _kind: unknown, topic?: string) => {
       const message = JSON.parse(new TextDecoder().decode(payload));
@@ -131,9 +153,14 @@ function Call({ title, room, token, onEnd }: CallProps) {
         // Looked up now, because they may have left by the time this is drawn again.
         const speaker = room.getParticipantByIdentity(message.speakerId)?.name ?? "Someone";
         setLines((old) => [...old, { id: message.utteranceId, speaker, lang: message.lang, text: message.text }]);
+        if (!heard.has(message.utteranceId)) {
+          heard.add(message.utteranceId);
+          weave(keepsake, message.speakerId, here().map((p) => p.identity), message.text.length);
+        }
       }
       if (topic === "status") setStatus((old) => ({ ...old, [message.speakerId]: message.state }));
     };
+    const finish = (reason?: DisconnectReason) => onEnd(reason, keepsake);
     const changes = [
       RoomEvent.ParticipantConnected,
       RoomEvent.ParticipantDisconnected,
@@ -150,7 +177,7 @@ function Call({ title, room, token, onEnd }: CallProps) {
     for (const change of changes) room.on(change, update);
     room.on(RoomEvent.TrackSubscribed, play);
     room.on(RoomEvent.DataReceived, receive);
-    room.on(RoomEvent.Disconnected, onEnd);
+    room.on(RoomEvent.Disconnected, finish);
     room.on(RoomEvent.ParticipantPermissionsChanged, openMic);
     update();
     openMic();
@@ -158,10 +185,11 @@ function Call({ title, room, token, onEnd }: CallProps) {
       for (const change of changes) room.off(change, update);
       room.off(RoomEvent.TrackSubscribed, play);
       room.off(RoomEvent.DataReceived, receive);
-      room.off(RoomEvent.Disconnected, onEnd);
+      room.off(RoomEvent.Disconnected, finish);
       room.off(RoomEvent.ParticipantPermissionsChanged, openMic);
+      meter.close();
     };
-  }, [room, onEnd]);
+  }, [room, onEnd, meter, keepsake]);
 
   const me = room.localParticipant;
   const everyone = [me, ...room.remoteParticipants.values()];
@@ -199,6 +227,8 @@ function Call({ title, room, token, onEnd }: CallProps) {
           isTranslating: status[p.identity] === "translating",
         }))}
         lines={lines}
+        origins={origins}
+        loudness={(identity) => meter.level(identity)}
         onMove={host === me.identity ? (identity, bubble) => asHost("move", { identity, bubble }) : undefined}
         onMute={() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled).then(() => setError(""), () => setError("Allow the microphone for this page, then unmute."))}
         onLeave={() => room.disconnect()}

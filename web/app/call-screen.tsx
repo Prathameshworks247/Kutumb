@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { isLanguage, type Language, LANGUAGES } from "@/lib/languages";
 import { subtitles } from "@/lib/subtitles";
+import type { Spots } from "./india-world";
 import { type Person, Stage } from "./stage";
 
 export type Line = { id: string; speaker: string; lang: string; text: string };
@@ -15,13 +16,17 @@ type Props = {
   children?: ReactNode;
   onMove?: (identity: string, bubble: Language) => Promise<boolean>;
   onMute: () => void;
+  /** How loud someone is right now, 0 to 1. */
+  loudness: (identity: string) => number;
+  /** Where people were on the map, to start from there. */
+  origins?: Spots;
   onLeave: () => void;
   /** Only the host gets this. */
   onEnd?: () => void;
 };
 
 /** The whole call. Its light rises when someone speaks. */
-export function CallScreen({ title, people, lines, children, onMove, onMute, onLeave, onEnd }: Props) {
+export function CallScreen({ title, people, lines, children, onMove, onMute, onLeave, onEnd, loudness, origins }: Props) {
   const me = people.find((p) => p.isMe);
   const mine = isLanguage(me?.bubble) ? me.bubble : undefined;
   const transcript = useRef<HTMLDialogElement>(null);
@@ -34,7 +39,7 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
   }, [lines]);
 
   return (
-    <div className="call">
+    <div className="call" data-arriving={Object.keys(origins ?? {}).length > 0}>
       <div key={mine} aria-hidden className="glow" data-voice={people.some((p) => p.isSpeaking || p.isTranslating)} />
       <header className="relative flex items-baseline justify-between gap-4 px-5 pt-4 sm:px-8 sm:pt-6">
         <h2 className="truncate text-xl sm:text-2xl">{title}</h2>
@@ -46,7 +51,7 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
       {!mine && !onMove && (
         <p role="status" className="relative px-5 pt-3 text-center text-lg">The host will place you in a language. Until then, listen in.</p>
       )}
-      <div className="relative mx-3 mt-3 flex min-h-0 flex-1 sm:mx-8"><Stage people={people} onMove={onMove} /></div>
+      <div className="relative mx-3 mt-3 flex min-h-0 flex-1 sm:mx-8"><Stage people={people} onMove={onMove} loudness={loudness} origins={origins} /></div>
       <div aria-live="polite" className="caption">
         {recent && (
           <p key={recent.id + recent.lang} lang={recent.lang}>
@@ -55,7 +60,7 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
           </p>
         )}
       </div>
-      <div className="relative flex justify-center gap-2 px-4 pb-5 sm:gap-3 sm:pb-7">
+      <div className="call-controls relative flex justify-center gap-2 px-4 pb-5 sm:gap-3 sm:pb-7">
         <button onClick={onMute} disabled={!mine} aria-pressed={me?.isMuted} className="control">
           <Microphone off={me?.isMuted} />{me?.isMuted ? "Unmute" : "Mute"}
         </button>

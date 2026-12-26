@@ -189,3 +189,48 @@
   .map-name { @apply font-semibold; fill: var(--color-ink); font-size: 18px; text-anchor: middle; paint-order: stroke; stroke: white; stroke-width: 5px; stroke-linejoin: round; }
   @media (prefers-reduced-motion: reduce) { .map * { animation: none !important; } .map-spark { display: none; } }
 }
+
+/* India in 3D behind the family page */
+@layer components {
+  .india-world { @apply pointer-events-none fixed inset-0 -z-10 overflow-hidden; transition: background 1.5s; }
+  body:has(.india-world) .glow.chrome { display: none; }
+  .world-title { @apply text-4xl sm:text-5xl; }
+  .world-text { @apply mt-2; }
+  body[data-night="true"] :is(h1.chrome, p.chrome, .world-title, .world-text, .world-link) { @apply text-white; text-shadow: 0 1px 12px rgb(11 13 36 / 0.7); }
+  .world-link { @apply text-ink; }
+  .india-room { height: 44dvh; }
+  @media (min-width: 64rem) {
+    .india-room { display: none; }
+    body:has(.india-world) main { @apply mr-8! max-w-[25rem]! px-0!; }
+    body:has(.india-world) main h1 { @apply self-start!; }
+  }
+
+  /* A face floating over its town, on a stem as long and as slanted as it needs to be */
+  .lantern { @apply absolute left-0 top-0 size-0 text-center opacity-0; transition: opacity 0.6s 0.5s; }
+  .lantern[data-ready="true"] { @apply opacity-100; }
+  .lantern-face { @apply absolute -left-[21px] -top-[29px] grid size-[42px] place-items-center rounded-full font-medium text-white; background: linear-gradient(#4a4d6b, #20222e); box-shadow: 0 0 0 2.5px white, 0 6px 16px rgb(11 13 36 / 0.4); }
+  .lantern-name { @apply absolute left-0 top-[16px] -translate-x-1/2 whitespace-nowrap text-base font-semibold leading-none; text-shadow: 0 0 3px white, 0 0 6px white, 0 0 10px white; }
+  .lantern-stem { @apply absolute left-0 top-0 w-px origin-top bg-ink/60; height: var(--reach, 0); rotate: var(--turn, 0rad); }
+  body[data-night="true"] .lantern-name { @apply text-white; text-shadow: 0 0 4px #0b0d24, 0 0 8px #0b0d24; }
+  body[data-night="true"] .lantern-stem { @apply bg-white/60; }
+  .lantern[data-live="true"] .lantern-face::after { @apply absolute rounded-full; inset: -3px; content: ""; border: 2px solid var(--color-saffron); animation: voice 1.8s ease-out infinite; }
+  .india-world[data-diving="true"] .lantern { opacity: 0; transition: none; }
+
+  /* Into the call: the land rushes up, lamps lift off, then the room fades in around them. */
+  .call[data-arriving="true"] { animation: room 1.5s ease-in 0.7s backwards; }
+  @keyframes room { from { background-color: transparent; } }
+  .call[data-arriving="true"] > :is(header, .caption, .call-controls) { animation: caption 0.8s ease-out 1.5s backwards; }
+  .call[data-arriving="true"] > .glow { animation: arrive-glow 1.4s ease-out 1.2s backwards; }
+  @keyframes arrive-glow { from { opacity: 0; } }
+  .stage[data-arrival="held"] :is(.orb, .face, .face-disc) { transition: none; animation: none; }
+  .stage[data-arrival="held"] :is(.orb-name, .orb-english, .rings, .hint, .waiting) { opacity: 0; }
+  .stage :is(.orb-name, .orb-english, .rings, .hint, .waiting) { transition: opacity 0.7s; }
+  .stage[data-arrival="landing"] :is(.orb, .face) { transition-duration: 1.4s; transition-timing-function: cubic-bezier(0.3, 0.9, 0.25, 1); }
+
+  /* With WebGL, pearls.tsx draws the bubbles and the page only draws their names. */
+  .stage[data-liquid="true"] .orb { background: none; border-color: transparent; box-shadow: 0 26px 50px -20px rgb(67 83 208 / 0.4); }
+  .stage[data-liquid="true"] .orb::before { display: none; }
+
+  .keepsake { @apply w-[min(30rem,calc(100vw-2rem))]; }
+  @media (prefers-reduced-motion: reduce) { .india-world, .lantern { transition: none; } .lantern-face::after { animation: none !important; } }
+}

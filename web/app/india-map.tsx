@@ -64,7 +64,7 @@ export function IndiaMap({ people }: { people: Relative[] }) {
   );
 }
 
-function describe(placed: Relative[]) {
+export function describe(placed: Relative[]) {
   if (placed.length === 0) return "Map of India. Nobody has added a hometown yet.";
   return `Map of India. ${placed.map((p) => `${p.isMe ? "You are" : `${p.name} is`} from ${p.hometown}`).join(". ")}.`;
 }

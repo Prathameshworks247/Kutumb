@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FamilyCall } from "@/app/call";
-import { HometownSelect, IndiaMap } from "@/app/india-map";
+import { HometownSelect } from "@/app/india-map";
+import { IndiaWorld, type Spots } from "@/app/india-world";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
@@ -21,6 +22,8 @@ export function Family({ id }: { id: string }) {
   const [me, setMe] = useState<string>();
   const [live, setLive] = useState<string[]>();
   const [inCall, setInCall] = useState(false);
+  const [dived, setDived] = useState(false); // the map stays until the call has risen out of it
+  const spots = useRef<Spots>({});
   const [invite, setInvite] = useState("");
   const [error, setError] = useState("");
 
@@ -49,6 +52,16 @@ export function Family({ id }: { id: string }) {
     };
   }, [refresh, inCall, family === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const changeCall = useCallback((now: boolean) => {
+    setInCall(now);
+    setDived(false);
+  }, []);
+  useEffect(() => {
+    if (!inCall) return;
+    const timer = setTimeout(() => setDived(true), 2600);
+    return () => clearTimeout(timer);
+  }, [inCall]);
+
   async function saveHometown(hometown: string | null) {
     const { error } = await supabase().from("profiles").update({ hometown }).eq("id", me);
     if (error) return setError(`Couldn't save your hometown. ${error.message}`);
@@ -76,10 +89,12 @@ export function Family({ id }: { id: string }) {
 
   return (
     <>
-      {!inCall && <Link href="/" className="link self-start">Your families</Link>}
-      <h2 className={inCall ? undefined : "text-center text-4xl sm:text-5xl"}>{family.name}</h2>
-      {!inCall && (
-        <IndiaMap
+      {!inCall && <Link href="/" className="link world-link self-start">Your families</Link>}
+      {!inCall && <h2 className="world-title">{family.name}</h2>}
+      {!(inCall && dived) && (
+        <IndiaWorld
+          diving={inCall}
+          spots={spots}
           people={family.family_members.map(({ user_id, profiles }) => ({
             id: user_id,
             ...profiles,
@@ -90,7 +105,7 @@ export function Family({ id }: { id: string }) {
         />
       )}
       {error && !inCall && <p role="alert" className="problem">{error}</p>}
-      {live && <FamilyCall title={family.name} familyId={id} live={live} onChange={setInCall} />}
+      {live && <FamilyCall title={family.name} familyId={id} live={live} spots={spots} onChange={changeCall} />}
       {!inCall && (
         <section aria-labelledby="members" className="card flex flex-col gap-4">
           <h3 id="members">Members</h3>

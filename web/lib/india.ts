@@ -97,6 +97,11 @@ export const HOMETOWNS: Record<string, Record<string, Point>> = {
 
 const PLACES: Record<string, Point> = Object.assign({}, ...Object.values(HOMETOWNS));
 
+export function hometownAt(town: string | null | undefined) {
+  return town && Object.hasOwn(PLACES, town) ? PLACES[town] : undefined;
+}
+
 export function hometownOnMap(town: string | null | undefined) {
-  return town && Object.hasOwn(PLACES, town) ? onMap(...PLACES[town]) : undefined;
+  const at = hometownAt(town);
+  return at && onMap(...at);
 }

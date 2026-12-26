@@ -4,6 +4,8 @@ import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } fr
 import { isLanguage, type Language, LANGUAGES } from "@/lib/languages";
 import { firstLetter } from "@/lib/name";
 import { bubbleAt, layoutStage, TINY } from "@/lib/stage-layout";
+import type { Spots } from "./india-world";
+import { Pearls } from "./pearls";
 import { Ribbons } from "./ribbons";
 
 export type Person = {
@@ -21,16 +23,23 @@ type Props = {
   people: Person[];
   /** Only the host gets this. Resolves to false if it didn't work. */
   onMove?: (identity: string, bubble: Language) => Promise<boolean>;
+  /** How loud someone is right now, 0 to 1. */
+  loudness: (identity: string) => number;
+  /** Where people's lamps were on the map, in the window. They lift off from there. */
+  origins?: Spots;
 };
+
+const LIFT_OFF_MS = 750;
 
 const ALL = Object.keys(LANGUAGES) as Language[];
 
 /** Everyone in their language bubble. The host drags people between bubbles, or taps someone to choose. */
-export function Stage({ people, onMove }: Props) {
+export function Stage({ people, onMove, loudness, origins = {} }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLDialogElement>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [size, setSize] = useState({ width: 0, height: 0, left: 0, top: 0 });
+  const [arrival, setArrival] = useState<"held" | "landing" | "done">(Object.keys(origins).length > 0 ? "held" : "done");
   const [drag, setDrag] = useState<{ identity: string; x: number; y: number } | null>(null);
   const [picking, setPicking] = useState<string>();
   // Shown right away while the server moves them, so a drop never springs back.
@@ -38,11 +47,18 @@ export function Stage({ people, onMove }: Props) {
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+      const { left, top } = entry.target.getBoundingClientRect();
+      setSize({ width: entry.contentRect.width, height: entry.contentRect.height, left, top });
     });
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (arrival === "done") return;
+    const timer = setTimeout(() => setArrival(arrival === "held" ? "landing" : "done"), arrival === "held" ? LIFT_OFF_MS : 1500);
+    return () => clearTimeout(timer);
+  }, [arrival]);
 
   const languageOf = (person: Person): Language | undefined => {
     const bubble = moved?.identity === person.identity && moved.from === person.bubble ? moved.to : person.bubble;
@@ -52,7 +68,8 @@ export function Stage({ people, onMove }: Props) {
   const open = groups.filter((g) => g.people.length > 0);
   const waiting = people.filter((p) => !languageOf(p)).map((p) => p.identity);
   const closed = onMove ? groups.filter((g) => g.people.length === 0).map((g) => g.language) : [];
-  const places = layoutStage({ ...size, open, waiting, closed });
+  const settled = layoutStage({ width: size.width, height: size.height, open, waiting, closed });
+  const places = arrival === "held" ? liftOff(settled, open, origins, size) : settled;
 
   const dragged = people.find((p) => p.identity === drag?.identity);
   const over = drag ? bubbleAt(places.bubbles, drag.x, drag.y) : undefined;
@@ -115,7 +132,10 @@ export function Stage({ people, onMove }: Props) {
     : waiting.length > 0 ? "Drag them into a language" : "Drag anyone to change what they hear";
 
   return (
-    <div ref={box} className="stage relative min-h-0 flex-1 select-none" data-dragging={Boolean(drag)}>
+    <div ref={box} className="stage relative min-h-0 flex-1 select-none" data-dragging={Boolean(drag)} data-arrival={arrival}>
+      <Pearls
+        loudness={(language) => Math.max(0, ...people.filter((p) => languageOf(p) === language).map((p) => loudness(p.identity)))}
+      />
       {/* Sound rings around each open bubble. They travel outwards while someone in it speaks. */}
       <div aria-hidden className="ring-layer"><div className="absolute left-16 top-24">
       {open.map(({ language, people: inside }) => {
@@ -158,7 +178,7 @@ export function Stage({ people, onMove }: Props) {
         })}
       </ul>
       <Ribbons lines={ribbons} width={size.width} height={size.height} />
-      {waiting.length > 0 && <p className="absolute inset-x-0 top-0 text-center text-base">Waiting</p>}
+      {waiting.length > 0 && <p className="waiting absolute inset-x-0 top-0 text-center text-base">Waiting</p>}
       <ul aria-label="People">
         {people.map((person) => {
           const language = languageOf(person);
@@ -233,4 +253,17 @@ function MutedIcon() {
       <path d="M9 9v3a3 3 0 0 0 5 2.2M15 11V6a3 3 0 0 0-5.7-1.3M6 11a6 6 0 0 0 9.5 4.9M12 18v3M4 4l16 16" />
     </svg>
   );
+}
+
+type Places = ReturnType<typeof layoutStage>;
+
+/** Everyone still at their hometown, with their bubble no bigger than its lamp. */
+function liftOff(places: Places, open: { language: Language; people: string[] }[], origins: Spots, { left, top }: { left: number; top: number }): Places {
+  const people = Object.fromEntries(Object.entries(places.people).map(([id, place]) => {
+    const from = origins[id];
+    return [id, from ? { x: from.x - left, y: from.y - top, r: 23 } : place];
+  }));
+  const bubbles: Places["bubbles"] = {};
+  for (const { language, people: [first] } of open) if (people[first]) bubbles[language] = { ...people[first], r: 14 };
+  return { bubbles, people };
 }
