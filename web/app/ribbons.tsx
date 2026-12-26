@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
-type End = { x: number; y: number; hue: number };
+type End = { x: number; y: number };
 
-/** Voices on their way from one bubble to another, changing colour as they change language. */
+/** Voices on their way from one bubble to another, from saffron to indigo as they change language. */
 export function Ribbons({ lines, width, height }: { lines: { from: End; to: End }[]; width: number; height: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shape = JSON.stringify(lines);
@@ -32,21 +32,21 @@ export function Ribbons({ lines, width, height }: { lines: { from: End; to: End 
         const curve = length > 420 ? length * 0.22 * side : 0;
         const point = (along: number, strand: number) => {
           const middle = Math.sin(along * Math.PI);
-          const wave = middle * (7 + strand * 7) * Math.sin((along * length) / 30 - seconds * 7 + strand * 1.3);
+          const wave = middle * (5 + strand * 4) * Math.sin((along * length) / 38 - seconds * 5 + strand * 1.1);
           const away = middle * curve + wave;
           return [from.x + dx * along - (dy / length) * away, from.y + dy * along + (dx / length) * away] as const;
         };
         const colour = context.createLinearGradient(from.x, from.y, to.x, to.y);
-        colour.addColorStop(0.3, `oklch(0.6 0.19 ${from.hue})`);
-        colour.addColorStop(0.7, `oklch(0.6 0.19 ${to.hue})`);
-        // White on top reads against both the light bubbles and the dark background.
-        [[colour, 2, 3], [colour, 1, 4], ["white", 0, 3]].forEach(([style, strand, thickness]) => {
-          context.strokeStyle = style as string | CanvasGradient;
-          context.lineWidth = thickness as number;
+        colour.addColorStop(0.2, "#ff7a1a");
+        colour.addColorStop(0.75, "#4353d0");
+        context.strokeStyle = colour;
+        for (const strand of [0, 1, 2]) {
+          context.lineWidth = strand === 0 ? 2.25 : 1.25;
+          context.globalAlpha = strand === 0 ? 1 : 0.55;
           context.beginPath();
-          for (let step = 0; step <= 80; step++) context.lineTo(...point((step / 80) * reach, strand as number));
+          for (let step = 0; step <= 80; step++) context.lineTo(...point((step / 80) * reach, strand));
           context.stroke();
-        });
+        }
       }
       if (!still) frame = requestAnimationFrame(draw);
     };

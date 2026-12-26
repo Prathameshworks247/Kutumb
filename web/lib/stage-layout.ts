@@ -13,7 +13,7 @@ type Input = {
 
 const GAP = 14;
 /** Below this radius there is only room for faces, so names are hidden. */
-export const TINY = 66;
+export const TINY = 56;
 
 /** Where every bubble and face goes. Bubbles are as big as fits, and never overlap. */
 export function layoutStage({ width, height, open, waiting, closed }: Input) {
@@ -46,7 +46,7 @@ export function layoutStage({ width, height, open, waiting, closed }: Input) {
   let best = { columns: 1, r: 0 };
   for (let columns = 1; columns <= count; columns++) {
     const r = Math.min(width / columns, room / Math.ceil(count / columns)) / 2 - GAP / 2;
-    if (r > best.r) best = { columns, r: Math.min(r, 230) };
+    if (r > best.r) best = { columns, r: Math.min(r, 190) };
   }
   const { columns, r } = best;
   const lines = Math.ceil(count / columns);
@@ -55,10 +55,8 @@ export function layoutStage({ width, height, open, waiting, closed }: Input) {
   open.forEach(({ language, people: inside }, i) => {
     const line = Math.floor(i / columns);
     const inLine = Math.min(columns, count - line * columns);
-    // A single row alternates up and down when there is room, so it floats instead of lining up.
-    const sway = lines === 1 && count > 1 ? Math.min(28, room / 2 - r) * (i % 2 ? 1 : -1) : 0;
     const x = width / 2 + ((i % columns) - (inLine - 1) / 2) * stepX;
-    const y = top + room / 2 + (line - (lines - 1) / 2) * stepY + sway;
+    const y = top + room / 2 + (line - (lines - 1) / 2) * stepY;
     bubbles[language] = { x, y, r };
 
     // Again the arrangement with the biggest faces. The language's name fills the top of the bubble,
@@ -66,7 +64,7 @@ export function layoutStage({ width, height, open, waiting, closed }: Input) {
     let [across, down, face, nameHeight] = [1, 1, 0, 0];
     for (let columns = 1; columns <= inside.length; columns++) {
       const rows = Math.ceil(inside.length / columns);
-      const name = r < TINY ? 0 : rows > 1 && r < 120 ? 20 : 30; // under each face
+      const name = r < TINY ? 0 : r < 80 || (rows > 1 && r < 120) ? 20 : 30; // under each face
       const size = Math.min(48, ((r * 1.08) / rows - name) / 2, (r * 0.72) / columns);
       if (size > face) [across, down, face, nameHeight] = [columns, rows, size, name];
     }

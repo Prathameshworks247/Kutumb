@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
-import { isLanguage, type Language, LANGUAGES, languageHue } from "@/lib/languages";
+import { isLanguage, type Language, LANGUAGES } from "@/lib/languages";
 import { bubbleAt, layoutStage, TINY } from "@/lib/stage-layout";
 import { Ribbons } from "./ribbons";
 
@@ -64,8 +64,7 @@ export function Stage({ people, onMove }: Props) {
     return people.flatMap((listener) => {
       const to = languageOf(listener);
       if (!to || to === from) return [];
-      const end = (person: Person, language: Language) => ({ ...places.people[person.identity], hue: languageHue(language) });
-      return [{ from: end(speaker, from), to: end(listener, to) }];
+      return [{ from: places.people[speaker.identity], to: places.people[listener.identity] }];
     });
   });
 
@@ -125,10 +124,10 @@ export function Stage({ people, onMove }: Props) {
             <li
               key={language}
               aria-hidden={!isOpen}
-              data-language={language} data-open={isOpen} data-over={over === language} data-tiny={isOpen && place!.r < TINY}
-              className="orb orb-look"
+              data-language={language} data-open={isOpen} data-over={over === language} data-small={isOpen && place!.r < 90}
+              data-voice={people.some((p) => languageOf(p) === language && (p.isSpeaking || p.isTranslating))}
+              className="orb"
               style={{
-                "--hue": languageHue(language),
                 "--x": `${place?.x ?? size.width / 2}px`,
                 "--y": `${place?.y ?? size.height}px`,
                 "--r": `${place?.r ?? 0}px`,
@@ -141,7 +140,7 @@ export function Stage({ people, onMove }: Props) {
         })}
       </ul>
       <Ribbons lines={ribbons} width={size.width} height={size.height} />
-      {waiting.length > 0 && <p className="absolute inset-x-0 top-0 text-center font-semibold">Waiting</p>}
+      {waiting.length > 0 && <p className="absolute inset-x-0 top-0 text-center text-base">Waiting</p>}
       <ul aria-label="People">
         {people.map((person) => {
           const language = languageOf(person);
@@ -164,8 +163,6 @@ export function Stage({ people, onMove }: Props) {
               data-voice={person.isSpeaking || person.isTranslating}
               className="face"
               style={{
-                "--hue": language ? languageHue(language) : 0,
-                "--tint": language ? 1 : 0,
                 "--x": `${place.x}px`,
                 "--y": `${place.y}px`,
                 "--r": `${place.r}px`,
@@ -194,15 +191,14 @@ export function Stage({ people, onMove }: Props) {
             <button
               key={language}
               aria-pressed={pickingPerson && languageOf(pickingPerson) === language}
-              style={{ "--hue": languageHue(language) } as CSSProperties}
               className="choice"
               onClick={() => {
                 picker.current?.close();
                 if (pickingPerson) void place(pickingPerson, language);
               }}
             >
-              <span lang={language} className="block text-xl font-bold">{LANGUAGES[language].native}</span>
-              {LANGUAGES[language].name}
+              <span lang={language} className="block text-xl font-medium text-ink">{LANGUAGES[language].native}</span>
+              {LANGUAGES[language].name !== LANGUAGES[language].native && LANGUAGES[language].name}
             </button>
           ))}
         </div>

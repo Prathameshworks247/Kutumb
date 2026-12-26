@@ -37,15 +37,15 @@ export function Families() {
       <section aria-labelledby="families" className="flex flex-col gap-3">
         <h2 id="families">Your families</h2>
         {families?.length === 0 && <p>None yet. Create one, or open an invite link from a relative.</p>}
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-3">
           {families?.map((family) => (
             <li key={family.id}>
-              <Link href={`/family/${family.id}`} className="block rounded-3xl bg-ink/10 px-6 py-5 text-2xl font-semibold">{family.name}</Link>
+              <Link href={`/family/${family.id}`} className="card block font-display text-2xl transition-colors hover:border-indigo">{family.name}</Link>
             </li>
           ))}
         </ul>
       </section>
-      <form onSubmit={create} className="flex flex-col gap-3">
+      <form onSubmit={create} className="card flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           New family name
           <input name="name" required maxLength={30} className="field" />

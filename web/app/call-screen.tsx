@@ -1,7 +1,7 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { isLanguage, type Language, LANGUAGES, languageHue } from "@/lib/languages";
+import { type ReactNode, useEffect, useRef } from "react";
+import { isLanguage, type Language, LANGUAGES } from "@/lib/languages";
 import { type Person, Stage } from "./stage";
 
 export type Line = { id: string; speaker: string; lang: string; text: string };
@@ -19,7 +19,7 @@ type Props = {
   onEnd?: () => void;
 };
 
-/** The whole call. The screen takes the colour and script of the language you hear. */
+/** The whole call. Its light rises when someone speaks. */
 export function CallScreen({ title, people, lines, children, onMove, onMute, onLeave, onEnd }: Props) {
   const me = people.find((p) => p.isMe);
   const mine = isLanguage(me?.bubble) ? me.bubble : undefined;
@@ -28,29 +28,13 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
   const lastLine = useRef<HTMLLIElement>(null);
   const recent = lines.at(-1);
 
-  // The world you came from stays underneath while the new one floods over it.
-  const [worlds, setWorlds] = useState([{ key: 0, language: mine }]);
-  const world = worlds.at(-1)!;
-  if (world.language !== mine) setWorlds([world, { key: world.key + 1, language: mine }]);
-
   useEffect(() => {
     lastLine.current?.scrollIntoView({ block: "nearest" });
   }, [lines]);
 
   return (
     <div className="call">
-      {worlds.map(({ key, language }) => (
-        <div
-          key={key} aria-hidden className="world" data-first={key === 0}
-          style={{ "--hue": language ? languageHue(language) : 285 } as CSSProperties}
-        >
-          {language && (
-            <span lang={language} className="world-name" style={{ "--letters": [...new Intl.Segmenter().segment(LANGUAGES[language].native)].length } as CSSProperties}>
-              {LANGUAGES[language].native}
-            </span>
-          )}
-        </div>
-      ))}
+      <div key={mine} aria-hidden className="glow" data-voice={people.some((p) => p.isSpeaking || p.isTranslating)} />
       <header className="relative flex items-baseline justify-between gap-4 px-5 pt-4 sm:px-8 sm:pt-6">
         <h2 className="truncate text-xl sm:text-2xl">{title}</h2>
         <p role="status" className="shrink-0">
@@ -65,14 +49,14 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
       <div aria-live="polite" className="caption">
         {recent && (
           <p key={recent.id + recent.lang} lang={recent.lang}>
-            <span className="block text-base font-semibold opacity-80">{recent.speaker}</span>
+            <span className="mb-1 block font-sans text-base text-muted">{recent.speaker}</span>
             {recent.text}
           </p>
         )}
       </div>
       <div className="relative flex justify-center gap-2 px-4 pb-5 sm:gap-3 sm:pb-7">
         <button onClick={onMute} disabled={!mine} aria-pressed={me?.isMuted} className="control">
-          {me?.isMuted ? "Unmute" : "Mute"}
+          <Microphone off={me?.isMuted} />{me?.isMuted ? "Unmute" : "Mute"}
         </button>
         <button onClick={() => transcript.current?.showModal()} className="control">Transcript</button>
         <button onClick={() => (onEnd ? leaving.current?.showModal() : onLeave())} className="control control-leave">Leave</button>
@@ -106,5 +90,14 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
         </div>
       </dialog>
     </div>
+  );
+}
+
+function Microphone({ off }: { off?: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <path d="M12 4a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v3" />
+      {off && <path d="M4 4l16 16" />}
+    </svg>
   );
 }

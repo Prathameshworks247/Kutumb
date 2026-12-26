@@ -74,7 +74,7 @@ export function FamilyCall({ title, familyId, live, onChange }: FamilyCallProps)
 
   if (call) return <Call title={title} room={call.room} token={call.token} onEnd={end} />;
   return (
-    <form onSubmit={join} className="flex flex-col gap-4">
+    <form onSubmit={join} className="card flex flex-col gap-4">
       {error && <p role="alert" className="problem">{error}</p>}
       {ended && live.length === 0 && <p role="status">The call has ended.</p>}
       {live.length > 0 ? (

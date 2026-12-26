@@ -52,7 +52,7 @@ export function Demo() {
 
   return (
     <CallScreen
-      title="Demo family, no sound"
+      title="Demo call"
       people={family.map((p) => ({
         ...p,
         isMe: p.identity === "rohan",

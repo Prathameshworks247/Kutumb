@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
-import { type Language, LANGUAGES, languageHue } from "@/lib/languages";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { LANGUAGES } from "@/lib/languages";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
@@ -73,7 +73,7 @@ export function Account({ children }: { children: ReactNode }) {
   if (userId && profile) {
     return (
       <>
-        <p className="chrome flex items-center justify-between gap-3">
+        <p className="chrome flex items-center justify-between gap-3 text-base">
           <span>Signed in as <strong>{profile.name}</strong></span>
           {/* "local" leaves your other devices signed in */}
           <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="link">Sign out</button>
@@ -117,20 +117,14 @@ export function Account({ children }: { children: ReactNode }) {
 /** What Kutumb is, and every language it speaks. */
 function Welcome() {
   return (
-    <>
-      <p className="max-w-lg text-balance text-4xl font-bold leading-tight sm:text-5xl">Every voice, every language, one family call</p>
-      <ul aria-label="Languages" className="flex flex-wrap gap-2">
-        {Object.entries(LANGUAGES).map(([code, { native }]) => (
-          <li
-            key={code} lang={code} style={{ "--hue": languageHue(code as Language) } as CSSProperties}
-            className="orb-look grid size-20 place-items-center rounded-full text-lg font-bold sm:size-23"
-          >
-            {native}
-          </li>
-        ))}
+    <div className="flex flex-col items-center gap-6 pb-4 pt-16 text-center sm:pt-24">
+      <p className="text-balance font-display text-4xl leading-[1.08] tracking-tight sm:text-6xl">Every voice, every language, one family call</p>
+      <p className="max-w-md text-balance text-muted">Speak the way you do at home. Your family hears you in their own language, still in your voice.</p>
+      <Link href="/demo" className="button-quiet">See a demo call</Link>
+      <ul aria-label="Languages" className="flex flex-wrap justify-center gap-x-6 gap-y-2 pt-4 text-muted">
+        {Object.entries(LANGUAGES).map(([code, { native }]) => <li key={code} lang={code}>{native}</li>)}
       </ul>
-      <Link href="/demo" className="link self-start">Try the call screen without signing in</Link>
-    </>
+    </div>
   );
 }
 
@@ -145,8 +139,8 @@ type StepProps = {
 
 function Step({ label, button, busy, onSubmit, extra, children }: StepProps) {
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1">
+    <form onSubmit={onSubmit} className="card mx-auto flex w-full max-w-md flex-col gap-4">
+      <label className="flex flex-col gap-2">
         {label}
         {children}
       </label>

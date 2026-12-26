@@ -74,7 +74,7 @@ export function Family({ id }: { id: string }) {
       {error && !inCall && <p role="alert" className="problem">{error}</p>}
       {live && <FamilyCall title={family.name} familyId={id} live={live} onChange={setInCall} />}
       {!inCall && (
-        <section aria-labelledby="members" className="flex flex-col gap-3">
+        <section aria-labelledby="members" className="card flex flex-col gap-4">
           <h3 id="members">Members</h3>
           <ul className="flex flex-col gap-1">
             {family.family_members.map(({ user_id, profiles }) => (

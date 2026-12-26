@@ -28,7 +28,7 @@ People sign in with a phone number. Until an SMS provider is set up, only the te
 
 The first time, they also choose a name, agree to voice cloning and record about 15 seconds. Then they create a family, or open an invite link from a relative.
 
-Whoever starts a call is the host. Everyone else waits until the host drags them into a language, or picks one from the menu under their name.
+Whoever starts a call is the host. Everyone else waits until the host drags them into a language, or taps them and picks one. `/demo` shows the call screen with a made-up family, without an account or sound.
 
 Browsers only allow the microphone on localhost or https, so a second device needs the deployed page.
 

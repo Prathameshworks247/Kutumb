@@ -16,14 +16,6 @@ export const LANGUAGES = {
 
 export type Language = keyof typeof LANGUAGES;
 
-/**
- * Twelve hues, one per language; globals.css turns --hue into colours. They skip 45 to 110, which goes brown
- * when dark, and jump about so that languages next to each other in the list look different.
- */
-export function languageHue(language: Language) {
-  return 115 + ((Object.keys(LANGUAGES).indexOf(language) * 5 + 6) % 12) * 25;
-}
-
 export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
 }

@@ -86,7 +86,7 @@ export function RecordVoice({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-4">
+    <form onSubmit={save} className="card flex flex-col gap-5">
       <h2>Record your voice</h2>
       <p>
         Your family will hear your words in their language, in your voice. Find a quiet place and talk for about 15
