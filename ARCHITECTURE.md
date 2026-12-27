@@ -15,7 +15,7 @@ flowchart LR
     API[Next.js route handlers]
   end
   subgraph Supabase
-    AUTH[Phone OTP auth]
+    AUTH[Google and phone sign-in]
     DB[(Postgres)]
     ST[(voice-samples bucket)]
   end
@@ -178,7 +178,8 @@ family_invites    (token pk, family_id, expires_at)
 ```
 
 - `voices` is separate from `profiles` because row-level security hides rows, not columns, and relatives can read each other's profile. A browser can see only whether its own user has a voice, never a voice id.
-- The phone number stays in `auth.users`.
+- The phone number or email stays in `auth.users`.
+- `DELETE /api/account` removes the cloned voice at Sarvam, then the recording, then the login. Everything else, including families the person created, goes with the login.
 - The participant identity is the user id.
 - Browsers **read** under RLS and write only their own profile. Families and invites change through three database functions (`create_family`, `create_invite`, `accept_invite`), so each change is one transaction. Voices are written by the server only.
 - `supabase/tests/access.test.sql` checks these rules.

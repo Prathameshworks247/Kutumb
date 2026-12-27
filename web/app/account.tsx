@@ -10,7 +10,7 @@ import { RecordVoice } from "./record-voice";
 
 type Profile = { name: string; voices: { user_id: string } | null };
 
-/** Phone, then code, then name and voice the first time, then the page inside. */
+/** Google, or phone then code, then name and voice the first time, then the page inside. */
 export function Account({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(); // undefined until the saved session is read
   const [profile, setProfile] = useState<Profile | null>(); // undefined until loaded, null if they have none yet
@@ -50,9 +50,20 @@ export function Account({ children }: { children: ReactNode }) {
     const number = toPhone(typed);
     if (!number) return "Enter a 10-digit mobile number, or start with + and the country code.";
     const { error } = await supabase().auth.signInWithOtp({ phone: number });
-    if (error) return error.status === 429 ? "Too many tries. Wait a minute, then try again." : `Couldn't send a code. ${error.message}`;
+    if (error) return error.status === 429 ? "Too many tries. Wait a minute, then try again." : "Couldn't send a code to that number. Continue with Google instead.";
     setPhone(number);
   });
+
+  /** Leaves for Google, which comes back to this same page, so invite links keep working. */
+  async function useGoogle() {
+    setBusy(true);
+    const { error } = await supabase().auth.signInWithOAuth({
+      provider: "google", options: { redirectTo: location.origin + location.pathname },
+    });
+    if (!error) return;
+    setError("Couldn't open Google. Check your internet and try again.");
+    setBusy(false);
+  }
 
   const checkCode = step(async (token) => {
     const { error } = await supabase().auth.verifyOtp({ phone, token, type: "sms" });
@@ -106,9 +117,16 @@ export function Account({ children }: { children: ReactNode }) {
           />
         </Step>
       ) : (
-        <Step key="phone" onSubmit={sendCode} busy={busy} label="Your mobile number" button="Send code">
-          <input name="value" type="tel" required autoComplete="tel" placeholder="98765 43210" className="field" />
-        </Step>
+        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5">
+          <button onClick={useGoogle} disabled={busy} className="button-quiet flex w-full items-center justify-center gap-3">
+            <GoogleLogo /> Continue with Google
+          </button>
+          <p className="text-base text-muted">or use your phone</p>
+          <Step key="phone" onSubmit={sendCode} busy={busy} label="Your mobile number" button="Send code">
+            <input name="value" type="tel" required autoComplete="tel" placeholder="98765 43210" className="field" />
+          </Step>
+          <Link href="/privacy" className="link text-base">What Kutumb knows about you</Link>
+        </div>
       )}
     </>
   );
@@ -138,6 +156,17 @@ function Welcome() {
         })}
       </ul>
     </div>
+  );
+}
+
+function GoogleLogo() {
+  return (
+    <svg aria-hidden viewBox="0 0 48 48" className="size-5">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
   );
 }
 

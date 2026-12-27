@@ -1,6 +1,6 @@
 export type User = { id: string; name: string; hasVoice: boolean; families: string[] };
 
-/** Asks Supabase who sent this request. Null unless they proved a phone number and chose a name. */
+/** Asks Supabase who sent this request. Null unless they proved a phone number or email and chose a name. */
 export async function signedInUser(request: Request): Promise<User | null> {
   const authorization = request.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return null;
@@ -14,7 +14,7 @@ export async function signedInUser(request: Request): Promise<User | null> {
   };
 
   const login = await ask("/auth/v1/user");
-  if (!login?.phone_confirmed_at) return null;
+  if (!login?.phone_confirmed_at && !login?.email_confirmed_at) return null; // Google confirms the email
   // Read with their own token, so the database's access rules apply.
   const found = await ask(`/rest/v1/profiles?id=eq.${login.id}&select=name,voices(user_id),family_members(family_id)`);
   if (!found?.[0]) return null;

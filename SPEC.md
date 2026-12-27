@@ -21,7 +21,7 @@ There is one host per call, and the host is also a participant in a bubble.
 ## 3. User flows
 
 ### 3.1 Sign up / onboarding
-1. Sign in with **phone number + OTP** (Supabase Auth, Twilio SMS).
+1. Sign in with **Google**, or with **phone number + OTP** (Supabase Auth; test numbers only until an SMS provider is set up).
 2. Enter a display name.
 3. **Voice consent screen:** a checkbox stating the voice clone is created by Sarvam and used only inside the user's own family's Kutumb calls. The user cannot continue without it. Store `voice_consent_at`.
 4. **Record voice sample:** read a short on-screen prompt (~15 s) in the browser (MediaRecorder). The user can play it back and re-record.
@@ -84,10 +84,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md). Latency is best effort, with no hard tar
 ## 9. Privacy
 - **Explicit consent** before recording. The consent text and timestamp are stored.
 - Voice samples sit in a private bucket. Clones are used only for the user's own utterances in their own families' calls.
-- Out of scope for the demo: deleting a voice, and data export.
+- Anyone can delete their voice, recording and account. Families they created go too. `/privacy` says what is kept.
+- Out of scope for the demo: data export.
 
 ## 10. Out of scope (demo)
-Video, call recording, push or ringing notifications, text chat, voice deletion, billing, native mobile apps, phone dial-in (SIP), more than ~6 participants, automatic language detection, a hard latency SLA.
+Video, call recording, push or ringing notifications, text chat, billing, native mobile apps, phone dial-in (SIP), more than ~6 participants, automatic language detection, a hard latency SLA.
 
 ## 11. Open questions / risks
 - **Voice Cloning is in beta.** Rate limits, latency and quality across languages are unverified. Test early.

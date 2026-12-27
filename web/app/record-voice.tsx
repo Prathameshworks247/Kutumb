@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { CONSENT } from "@/lib/consent";
@@ -100,6 +101,7 @@ export function RecordVoice({ onSaved }: { onSaved: () => void }) {
         <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-1 size-5 shrink-0" />
         {CONSENT}
       </label>
+      <Link href="/privacy" className="link self-start text-base">What Kutumb knows about you</Link>
       {error && <p role="alert" className="problem">{error}</p>}
       {recorder ? (
         <>

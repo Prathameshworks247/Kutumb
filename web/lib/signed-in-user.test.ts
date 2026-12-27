@@ -9,12 +9,13 @@ function ask({ user = login as object, profiles = [aai] as object[], status = 20
   return signedInUser(new Request("http://x", { headers: { authorization } }));
 }
 
-test("needs a session, a confirmed phone and a profile", async () => {
+test("needs a session, a confirmed phone or email and a profile", async () => {
   expect(await ask()).toEqual({ id: "u1", name: "आई", hasVoice: true, families: ["f1"] });
   expect(await ask({ profiles: [{ ...aai, voices: null, family_members: [] }] })).toMatchObject({ hasVoice: false, families: [] });
   expect(await ask({ authorization: "" })).toBeNull();
   expect(await ask({ status: 401 })).toBeNull();
-  expect(await ask({ user: { id: "u1" } })).toBeNull(); // signed up by email
+  expect(await ask({ user: { id: "u1", email_confirmed_at: "2026-12-27T00:00:00Z" } })).toMatchObject({ id: "u1" }); // Google
+  expect(await ask({ user: { id: "u1", email: "a@b.c" } })).toBeNull(); // typed an email, never proved it
   expect(await ask({ profiles: [] })).toBeNull();
 });
 

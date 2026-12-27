@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { isName } from "@/lib/name";
 import { supabase } from "@/lib/supabase";
+import { DeleteAccount } from "./delete-account";
 import { RecordVoice } from "./record-voice";
 
 /** Your families, a form to add one, and a way to redo your voice. */
@@ -53,6 +54,7 @@ export function Families() {
         <button className="button">Create family</button>
       </form>
       <button onClick={() => setRecording(true)} className="link self-start">Record my voice again</button>
+      <DeleteAccount />
     </>
   );
 }

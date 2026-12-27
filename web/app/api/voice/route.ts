@@ -1,9 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
 import { CONSENT } from "@/lib/consent";
 import { isLanguage } from "@/lib/languages";
 import { signedInUser } from "@/lib/signed-in-user";
+import { adminDatabase, deleteVoice, SARVAM } from "@/lib/voices";
 
-const SARVAM = "https://api.sarvam.ai/voices";
 const MAX_BYTES = 4_000_000; // Vercel refuses bodies over 4.5 MB. 20 s of our audio is 1 MB.
 
 /** Makes a cloned voice from a recording. Recording again replaces the old voice. */
@@ -38,16 +37,9 @@ export async function POST(request: Request) {
       : Response.json({ error: "Couldn't make your voice right now. Try again in a minute." }, { status: 502 });
   }
   const voiceId: string = made.data.voice_id;
-  const forget = (id: string) =>
-    fetch(`${SARVAM}/delete/${id}`, { method: "DELETE", headers })
-      .then((r) => { if (!r.ok) throw new Error(`Sarvam answered ${r.status}`); })
-      .catch((error) => console.error("voice not deleted", id, error));
+  const forget = (id: string) => deleteVoice(id).catch((error) => console.error("voice not deleted", id, error));
 
-  const database = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
-    auth: { persistSession: false },
-    // Unused here, but Node 20 has no WebSocket of its own and the client refuses to start without one.
-    realtime: { transport: class {} as never },
-  });
+  const database = adminDatabase();
   const old = await database.from("voices").select("voice_id").eq("user_id", user.id).maybeSingle();
   const path = `${user.id}.wav`;
   const stored = old.error ? old : await database.storage.from("voice-samples").upload(path, file, { contentType: "audio/wav", upsert: true });
