@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
-/* Colour means a voice: saffron where someone speaks, indigo where it is heard. Everything else is ink on paper. */
+/* The colours of a Kanjivaram sari. Colour means a voice: rani pink where someone speaks, peacock where it is heard. */
 @theme inline {
-  --color-paper: #fcfcfd;
-  --color-ink: #20222e;
-  --color-muted: #5f626e;
-  --color-line: #e4e5ea;
-  --color-indigo: #4353d0;
-  --color-sky: #b3c0ff;
-  --color-saffron: #ff7a1a;
-  --color-stop: #b3261e;
+  --color-paper: #fafcfb;
+  --color-ink: #0e2428;
+  --color-muted: #52686a;
+  --color-line: #dbe6e3;
+  --color-peacock: #00786f;
+  --color-mint: #a4e4d6;
+  --color-rani: #e6246f;
+  --color-gold: #f2b53a;
+  --color-stop: #a8231c;
   --anek: var(--anek-devanagari), var(--anek-bangla), var(--anek-tamil), var(--anek-telugu), var(--anek-kannada),
     var(--anek-malayalam), var(--anek-gujarati), var(--anek-gurmukhi), var(--anek-odia);
   --font-sans: var(--hanken), var(--anek), sans-serif;
@@ -22,18 +23,18 @@
   h3 { @apply text-lg font-semibold; }
   button, a, select, summary { @apply cursor-pointer; }
   button:disabled { @apply cursor-not-allowed opacity-45; }
-  :focus-visible { outline: 2px solid var(--color-indigo); outline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--color-peacock); outline-offset: 3px; }
 }
 
 @layer components {
   .button, .button-quiet, .button-stop, .control { @apply rounded-full px-6 py-3 text-center text-base font-medium transition-colors; }
-  .button { @apply text-white; background: linear-gradient(#3b3d57, #20222e); }
-  .button:hover:enabled { background: #20222e; }
-  .button-quiet, .control { @apply border border-line bg-white; box-shadow: 0 1px 2px rgb(32 34 46 / 0.05); }
-  .button-quiet:hover:enabled, .control:hover:enabled { border-color: #b9bcc8; }
+  .button { @apply text-white; background: linear-gradient(#1f5054, #0e2428); }
+  .button:hover:enabled { background: var(--color-ink); }
+  .button-quiet, .control { @apply border border-line bg-white; box-shadow: 0 1px 2px rgb(14 36 40 / 0.05); }
+  .button-quiet:hover:enabled, .control:hover:enabled { border-color: #a9bfbb; }
   .button-stop { @apply bg-stop text-white; }
-  .link { @apply text-indigo underline decoration-1 underline-offset-4; }
-  .field { @apply w-full rounded-xl border border-[#8b8e9b] bg-white px-4 py-3 text-ink; }
+  .link { @apply text-peacock underline decoration-1 underline-offset-4; }
+  .field { @apply w-full rounded-xl border border-[#758c8c] bg-white px-4 py-3 text-ink; }
   .card { @apply rounded-2xl border border-line bg-white p-5 sm:p-7; }
   .problem { @apply rounded-xl border border-red-200 bg-red-50 p-4 text-base text-red-950; }
   .notice { @apply rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-950; }
@@ -41,8 +42,9 @@
   .glow {
     @apply pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] max-h-[70dvh];
     background:
-      radial-gradient(ellipse 58% 44% at 50% -10% in oklab, var(--color-saffron) 8%, #ff9a52 38%, #ffd2b3 66%, rgb(255 226 208 / 0)),
-      radial-gradient(ellipse 88% 100% at 50% -14% in oklab, #c3cdff 30%, rgb(195 205 255 / 0));
+      radial-gradient(ellipse 46% 58% at 4% -8% in oklab, var(--color-rani) 4%, #f0639a 34%, #fbc4d8 66%, rgb(253 222 232 / 0)),
+      radial-gradient(ellipse 60% 62% at 62% -26% in oklab, #cdbcf5 20%, rgb(205 188 245 / 0)),
+      radial-gradient(ellipse 74% 100% at 92% -16% in oklab, #8fdccb 14%, #b9ebdf 46%, rgb(185 235 223 / 0));
   }
 }
 
@@ -70,9 +72,9 @@
   /* A pearl: lit from above, with a cool rim and a warm edge underneath. */
   .orb, .pearl {
     @apply rounded-full border border-white;
-    background: radial-gradient(circle at 36% 22%, white 30%, #f6f7ff 58%, #dfe4ff 88%, #ccd4ff);
-    box-shadow: 0 0 0 1px rgb(67 83 208 / 0.13), inset 0 -10px 22px -12px rgb(255 122 26 / 0.3),
-      0 2px 4px rgb(32 34 46 / 0.05), 0 26px 50px -20px rgb(67 83 208 / 0.45);
+    background: radial-gradient(circle at 36% 22%, white 30%, #f3fbf9 58%, #d3f0e9 88%, #b9e6dc);
+    box-shadow: 0 0 0 1px rgb(0 120 111 / 0.13), inset 0 -10px 22px -12px rgb(230 36 111 / 0.3),
+      0 2px 4px rgb(14 36 40 / 0.05), 0 26px 50px -20px rgb(0 120 111 / 0.45);
   }
   @keyframes drift { from { transform: translate(-3px, 4px); } to { transform: translate(3px, -5px); } }
   .face:not([data-dragged="true"]) { animation: drift calc(7s + var(--n) * 0.6s) ease-in-out calc(var(--n) * -1.9s) infinite alternate; }
@@ -82,15 +84,15 @@
   .rings i {
     @apply absolute rounded-full border;
     inset: calc(var(--ring) * var(--r) * -0.24);
-    border-color: rgb(67 83 208 / calc(0.24 - var(--ring) * 0.04));
+    border-color: rgb(0 120 111 / calc(0.24 - var(--ring) * 0.04));
   }
-  .rings[data-voice="true"] i { @apply border-saffron; border-width: 1.5px; animation: ring 2.8s linear calc(var(--ring) * -0.56s) infinite; inset: 0; }
+  .rings[data-voice="true"] i { @apply border-rani; border-width: 1.5px; animation: ring 2.8s linear calc(var(--ring) * -0.56s) infinite; inset: 0; }
   @keyframes ring { from { scale: 1; opacity: 0.85; } to { scale: 2.9; opacity: 0; } }
 
   .orb::before {
     @apply absolute inset-0 rounded-full;
     content: "";
-    background: radial-gradient(ellipse 80% 40% at 50% 108% in oklab, var(--color-saffron), #ffb27d 45%, rgb(255 214 184 / 0)), radial-gradient(ellipse 100% 72% at 50% 108% in oklab, var(--color-sky) 35%, rgb(179 192 255 / 0));
+    background: radial-gradient(ellipse 80% 40% at 50% 108% in oklab, var(--color-rani), #f58bb2 45%, rgb(251 200 218 / 0)), radial-gradient(ellipse 100% 72% at 50% 108% in oklab, var(--color-mint) 35%, rgb(164 228 214 / 0));
     opacity: 0;
     transition: opacity 0.6s;
   }
@@ -99,7 +101,7 @@
   .orb-name { @apply absolute inset-x-0 font-display font-medium leading-none; top: 14%; }
   .orb[data-open="false"] .orb-name { @apply font-sans; top: 50%; translate: 0 -45%; }
   .orb-english { @apply absolute inset-x-0 leading-none text-muted; top: 28%; font-size: max(12px, 0.38em); }
-  .stage[data-dragging="true"] .orb[data-over="true"] { @apply border-indigo; background: #eef1ff; scale: 1.05; box-shadow: 0 0 0 1px var(--color-indigo), 0 0 0 7px rgb(67 83 208 / 0.12); }
+  .stage[data-dragging="true"] .orb[data-over="true"] { @apply border-peacock; background: #e3f6f1; scale: 1.05; box-shadow: 0 0 0 1px var(--color-peacock), 0 0 0 7px rgb(0 120 111 / 0.12); }
   .stage[data-dragging="true"] .orb[data-open="false"][data-over="true"] { scale: 1.45; z-index: 1; }
 
   .face { width: calc(var(--r) * 2.4); transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.25s; }
@@ -109,12 +111,19 @@
     width: calc(var(--r) * 2);
     height: calc(var(--r) * 2);
     font-size: calc(var(--r) * 0.8);
-    background: linear-gradient(#4a4d6b, #20222e);
-    box-shadow: 0 0 0 3px white, 0 4px 14px rgb(32 34 46 / 0.22);
+    background: linear-gradient(#23585b, #0e2428);
+    box-shadow: 0 0 0 3px white, 0 4px 14px rgb(14 36 40 / 0.22);
   }
   button.face-disc { cursor: grab; }
-  .face[data-in="waiting"] .face-disc { @apply bg-none bg-white text-ink; box-shadow: 0 0 0 1px #8b8e9b, 0 4px 14px rgb(32 34 46 / 0.12); }
-  .face[data-dragged="true"] .face-disc { box-shadow: 0 0 0 3px white, 0 18px 32px rgb(32 34 46 / 0.35); }
+  .face[data-in="waiting"] .face-disc { @apply bg-none bg-white text-ink; box-shadow: 0 0 0 1px #758c8c, 0 4px 14px rgb(14 36 40 / 0.12); }
+  .face[data-dragged="true"] .face-disc { box-shadow: 0 0 0 3px white, 0 18px 32px rgb(14 36 40 / 0.35); }
+  .portrait { @apply block size-full; }
+  .face-disc .portrait, .lantern-face .portrait { @apply absolute inset-[-14%] size-[128%] max-w-none; }
+  /* The sculpture is the picture. The letter comes back where there is no room for a name. */
+  .face-letter { @apply relative; }
+  .face[data-tiny="false"] .face-letter[data-behind="true"] { display: none; }
+  .face[data-tiny="true"] .face-letter { text-shadow: 0 0 4px var(--color-ink), 0 0 8px var(--color-ink); }
+  figure .portrait { @apply size-64 max-w-full; }
   .face-name { @apply relative mt-1.5 block truncate text-center font-medium leading-tight; font-size: clamp(12px, calc(var(--r) * 0.42), 16px); }
   .orb[data-small="true"] .orb-english, .face[data-tiny="true"] .face-name { display: none; }
   .face-muted { @apply absolute -bottom-1 -right-1 size-6 rounded-full bg-white p-1 text-stop; }
@@ -123,13 +132,13 @@
     @apply absolute rounded-full;
     inset: -3px;
     content: "";
-    border: 2px solid var(--color-saffron);
+    border: 2px solid var(--color-rani);
     animation: voice 1.8s ease-out infinite;
   }
   @keyframes voice { from { scale: 1; opacity: 1; } to { scale: 1.4; opacity: 0; } }
 
   .hint { @apply pointer-events-none absolute inset-x-0 -bottom-1 translate-y-full text-center text-base text-muted; }
-  .hint[data-active="true"] { @apply font-medium text-indigo; }
+  .hint[data-active="true"] { @apply font-medium text-peacock; }
   .caption { @apply relative mx-auto mt-8 flex h-24 w-full max-w-3xl items-center justify-center px-5 text-center font-display text-2xl leading-snug sm:h-28 sm:text-3xl; }
   .caption p { @apply line-clamp-3; animation: caption 0.35s ease-out; }
   @keyframes caption { from { opacity: 0; } }
@@ -139,12 +148,12 @@
   .control[aria-pressed="true"] { @apply border-ink bg-ink text-white; }
   .control-leave, .control-leave:hover:enabled { @apply border-stop bg-stop text-white; }
 
-  .sheet { @apply m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-6 text-ink sm:p-8; box-shadow: 0 30px 80px -20px rgb(32 34 46 / 0.35); }
-  .sheet::backdrop { background: rgb(32 34 46 / 0.35); }
+  .sheet { @apply m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-6 text-ink sm:p-8; box-shadow: 0 30px 80px -20px rgb(14 36 40 / 0.35); }
+  .sheet::backdrop { background: rgb(14 36 40 / 0.35); }
   .sheet[open] { animation: caption 0.2s ease-out; }
   .choice { @apply rounded-xl border border-line px-2 py-3 text-sm text-muted transition-colors; }
-  .choice:hover { border-color: #b9bcc8; }
-  .choice[aria-pressed="true"] { @apply border-indigo text-indigo; background: #eef1ff; box-shadow: 0 0 0 1px var(--color-indigo); }
+  .choice:hover { border-color: #a9bfbb; }
+  .choice[aria-pressed="true"] { @apply border-peacock text-peacock; background: #e3f6f1; box-shadow: 0 0 0 1px var(--color-peacock); }
 
   @media (prefers-reduced-motion: reduce) {
     .call *, .call *::before, .call *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -172,7 +181,7 @@
 @layer components {
   .map { @apply mx-auto w-full max-w-xl; }
   .map svg { @apply block w-full overflow-visible; }
-  .map-dots { fill: none; stroke: #8f9ad8; stroke-width: 5; stroke-linecap: round; }
+  .map-dots { fill: none; stroke: #6dbcae; stroke-width: 5; stroke-linecap: round; }
   .map-spread { r: 850px; animation: spread 1.6s cubic-bezier(0.3, 0, 0.3, 1); }
   @keyframes spread { from { r: 0; } }
   .map-thread { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; animation: thread 1.1s ease-in-out calc(1.1s + var(--n) * 0.25s) backwards; }
@@ -181,10 +190,10 @@
   @keyframes spark { from { stroke-dashoffset: 0.06; } 60%, to { stroke-dashoffset: -1.01; } }
   .map-person { animation: caption 0.6s ease-out calc(0.7s + var(--n) * 0.25s) backwards; }
   .map-stem { stroke: var(--color-ink); stroke-width: 1.5; }
-  .map-town { fill: var(--color-saffron); stroke: white; stroke-width: 2; }
+  .map-town { fill: var(--color-rani); stroke: white; stroke-width: 2; }
   .map-face { fill: var(--color-ink); stroke: white; stroke-width: 3; }
   .map-ring { fill: none; stroke: none; transform-box: fill-box; transform-origin: center; }
-  .map-person[data-live="true"] .map-ring { stroke: var(--color-saffron); stroke-width: 2.5; animation: voice 1.8s ease-out infinite; }
+  .map-person[data-live="true"] .map-ring { stroke: var(--color-rani); stroke-width: 2.5; animation: voice 1.8s ease-out infinite; }
   .map-letter { @apply font-medium; fill: white; font-size: 20px; text-anchor: middle; }
   .map-name { @apply font-semibold; fill: var(--color-ink); font-size: 18px; text-anchor: middle; paint-order: stroke; stroke: white; stroke-width: 5px; stroke-linejoin: round; }
   @media (prefers-reduced-motion: reduce) { .map * { animation: none !important; } .map-spark { display: none; } }
@@ -196,7 +205,7 @@
   body:has(.india-world) .glow.chrome { display: none; }
   .world-title { @apply text-4xl sm:text-5xl; }
   .world-text { @apply mt-2; }
-  body[data-night="true"] :is(h1.chrome, p.chrome, .world-title, .world-text, .world-link) { @apply text-white; text-shadow: 0 1px 12px rgb(11 13 36 / 0.7); }
+  body[data-night="true"] :is(h1.chrome, p.chrome, .world-title, .world-text, .world-link) { @apply text-white; text-shadow: 0 1px 12px rgb(3 20 23 / 0.7); }
   .world-link { @apply text-ink; }
   .india-room { height: 44dvh; }
   @media (min-width: 64rem) {
@@ -208,12 +217,12 @@
   /* A face floating over its town, on a stem as long and as slanted as it needs to be */
   .lantern { @apply absolute left-0 top-0 size-0 text-center opacity-0; transition: opacity 0.6s 0.5s; }
   .lantern[data-ready="true"] { @apply opacity-100; }
-  .lantern-face { @apply absolute -left-[21px] -top-[29px] grid size-[42px] place-items-center rounded-full font-medium text-white; background: linear-gradient(#4a4d6b, #20222e); box-shadow: 0 0 0 2.5px white, 0 6px 16px rgb(11 13 36 / 0.4); }
+  .lantern-face { @apply absolute -left-[21px] -top-[29px] grid size-[42px] place-items-center rounded-full font-medium text-white; background: linear-gradient(#23585b, #0e2428); box-shadow: 0 0 0 2.5px white, 0 6px 16px rgb(3 20 23 / 0.4); }
   .lantern-name { @apply absolute left-0 top-[16px] -translate-x-1/2 whitespace-nowrap text-base font-semibold leading-none; text-shadow: 0 0 3px white, 0 0 6px white, 0 0 10px white; }
   .lantern-stem { @apply absolute left-0 top-0 w-px origin-top bg-ink/60; height: var(--reach, 0); rotate: var(--turn, 0rad); }
-  body[data-night="true"] .lantern-name { @apply text-white; text-shadow: 0 0 4px #0b0d24, 0 0 8px #0b0d24; }
+  body[data-night="true"] .lantern-name { @apply text-white; text-shadow: 0 0 4px #031417, 0 0 8px #031417; }
   body[data-night="true"] .lantern-stem { @apply bg-white/60; }
-  .lantern[data-live="true"] .lantern-face::after { @apply absolute rounded-full; inset: -3px; content: ""; border: 2px solid var(--color-saffron); animation: voice 1.8s ease-out infinite; }
+  .lantern[data-live="true"] .lantern-face::after { @apply absolute rounded-full; inset: -3px; content: ""; border: 2px solid var(--color-rani); animation: voice 1.8s ease-out infinite; }
   .india-world[data-diving="true"] .lantern { opacity: 0; transition: none; }
 
   /* Into the call: the land rushes up, lamps lift off, then the room fades in around them. */
@@ -228,7 +237,7 @@
   .stage[data-arrival="landing"] :is(.orb, .face) { transition-duration: 1.4s; transition-timing-function: cubic-bezier(0.3, 0.9, 0.25, 1); }
 
   /* With WebGL, pearls.tsx draws the bubbles and the page only draws their names. */
-  .stage[data-liquid="true"] .orb { background: none; border-color: transparent; box-shadow: 0 26px 50px -20px rgb(67 83 208 / 0.4); }
+  .stage[data-liquid="true"] .orb { background: none; border-color: transparent; box-shadow: 0 26px 50px -20px rgb(0 120 111 / 0.4); }
   .stage[data-liquid="true"] .orb::before { display: none; }
 
   .keepsake { @apply w-[min(30rem,calc(100vw-2rem))]; }
@@ -245,9 +254,9 @@
   .title span:not(:first-child) { opacity: 0; } /* until its turn comes */
   /* Two coloured copies that slip sideways in slices while it breaks up */
   .title span::before, .title span::after { @apply absolute inset-0; content: attr(data-name); opacity: 0; animation: title-slices 8s calc(var(--n) * 2s) steps(1) infinite; }
-  .title span::before { --side: -1; color: var(--color-saffron); }
-  .title span::after { --side: 1; color: var(--color-indigo); animation-name: title-slices-low; }
-  body[data-night="true"] .title span::after { color: var(--color-sky); }
+  .title span::before { --side: -1; color: var(--color-rani); }
+  .title span::after { --side: 1; color: var(--color-peacock); animation-name: title-slices-low; }
+  body[data-night="true"] .title span::after { color: var(--color-mint); }
   @keyframes title-name {
     0% { opacity: 0.35; transform: translateX(-0.06em) skewX(-14deg); }
     0.6% { opacity: 1; transform: translateX(0.05em); }
@@ -274,4 +283,29 @@
     .title span, .title span::before, .title span::after { animation: none; }
     .title span:not(:first-child) { display: none; }
   }
+}
+
+/* New Year, from 26 December to 5 January */
+@layer components {
+  .new-year { @apply h-9 whitespace-nowrap font-display text-2xl leading-9; color: #6f4600; }
+  .new-year span { @apply tabular-nums; animation: caption 0.8s ease-out; }
+  body[data-night="true"] .new-year { color: #ffdc8f; text-shadow: 0 1px 12px rgb(3 20 23 / 0.7); }
+  body[data-season="new-year"] .glow {
+    background:
+      radial-gradient(ellipse 46% 58% at 4% -8% in oklab, var(--color-gold) 4%, #f7cd73 34%, #fce7ba 66%, rgb(254 243 219 / 0)),
+      radial-gradient(ellipse 60% 62% at 62% -26% in oklab, #f58bb2 14%, #fbc4d8 50%, rgb(253 222 232 / 0)),
+      radial-gradient(ellipse 74% 100% at 92% -16% in oklab, #8fdccb 14%, #b9ebdf 46%, rgb(185 235 223 / 0));
+  }
+}
+
+/* The opening: night, a voice, then day */
+@layer components {
+  .opening { @apply fixed inset-0 z-20 overflow-hidden; animation: caption 0.4s ease-out; }
+  .opening-night { @apply absolute inset-0; background: linear-gradient(#020e11, #0a3338); }
+  .opening-town { @apply absolute left-0 top-0 whitespace-nowrap text-sm font-medium text-white sm:text-xl; text-shadow: 0 0 6px #020e11, 0 0 12px #020e11; }
+  .opening-skip { @apply absolute bottom-6 right-6 rounded-full border border-white/40 bg-ink/60 px-5 py-2 text-base text-white; }
+  body[data-opening] { overflow: hidden; }
+  /* The title waits until the dots have landed, then breaks up once into the real thing. */
+  body[data-opening] .title :is(span, span::before, span::after) { animation: none; }
+  body[data-opening="true"] .title { opacity: 0; }
 }

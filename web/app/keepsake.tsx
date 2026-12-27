@@ -29,7 +29,7 @@ export function KeepsakeDialog({ keepsake, onClose }: { keepsake: Keepsake; onCl
     <dialog ref={dialog} onClose={onClose} aria-labelledby="keepsake-title" className="sheet keepsake">
       <h2 id="keepsake-title">Your call, woven</h2>
       <p className="mt-1 text-base text-muted">Each thread is something one of you said. The words aren&apos;t kept.</p>
-      <canvas ref={canvas} role="img" aria-label="Threads between everyone on the call" className="mx-auto mt-4 max-h-[58dvh] rounded-xl" />
+      <canvas ref={canvas} role="img" aria-label="Threads between everyone on the call" className="mx-auto mt-4 max-h-[58dvh] max-w-full rounded-xl" />
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {canShare && (
           <button onClick={() => navigator.share({ files: [picture.file] }).catch(() => {})} className="button">Share</button>

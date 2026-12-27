@@ -1,5 +1,6 @@
 import { isLanguage, type Language, LANGUAGES } from "./languages";
 import { firstLetter } from "./name";
+import { PALETTE } from "./palette";
 
 /** What a call leaves behind: who spoke to whom, and never what they said. */
 export type Keepsake = {
@@ -53,15 +54,15 @@ export async function drawKeepsake(canvas: HTMLCanvasElement, keepsake: Keepsake
   await Promise.all([`400 90px ${display}`, `500 40px ${plain}`].map((font) => document.fonts.load(font, words).catch(() => [])));
 
   const night = context.createLinearGradient(0, 0, 0, HEIGHT);
-  night.addColorStop(0, "#0b0d24");
-  night.addColorStop(0.7, "#242a5e");
-  night.addColorStop(1, "#4b3f7c");
+  night.addColorStop(0, "#03171c");
+  night.addColorStop(0.7, "#0d4a4f");
+  night.addColorStop(1, "#4a2a5e");
   context.fillStyle = night;
   context.fillRect(0, 0, WIDTH, HEIGHT);
   const dawn = context.createRadialGradient(WIDTH / 2, HEIGHT + 260, 60, WIDTH / 2, HEIGHT + 260, 760);
-  dawn.addColorStop(0, "#ff7a1a");
-  dawn.addColorStop(0.45, "rgb(255 122 26 / 0.45)");
-  dawn.addColorStop(1, "rgb(255 122 26 / 0)");
+  dawn.addColorStop(0, PALETTE.rani);
+  dawn.addColorStop(0.45, "rgb(230 36 111 / 0.45)");
+  dawn.addColorStop(1, "rgb(230 36 111 / 0)");
   context.fillStyle = dawn;
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
@@ -78,8 +79,8 @@ export async function drawKeepsake(canvas: HTMLCanvasElement, keepsake: Keepsake
       const [a, b] = [spots[from], spots[listener]];
       if (!a || !b) continue;
       const colour = context.createLinearGradient(a.x, a.y, b.x, b.y);
-      colour.addColorStop(0, "#ff7a1a");
-      colour.addColorStop(1, "#6f86ff");
+      colour.addColorStop(0, PALETTE.rani);
+      colour.addColorStop(1, "#4fd6bf");
       context.strokeStyle = colour;
       for (let strand = 0; strand < strands; strand++) {
         // Every thing said takes its own path. Longer ones swing wider.
@@ -105,22 +106,22 @@ export async function drawKeepsake(canvas: HTMLCanvasElement, keepsake: Keepsake
   for (const [id, { name, language }] of people) {
     const { x, y } = spots[id];
     const glow = context.createRadialGradient(x, y, 30, x, y, 130);
-    glow.addColorStop(0, "rgb(255 122 26 / 0.6)");
-    glow.addColorStop(1, "rgb(255 122 26 / 0)");
+    glow.addColorStop(0, "rgb(230 36 111 / 0.6)");
+    glow.addColorStop(1, "rgb(230 36 111 / 0)");
     context.fillStyle = glow;
     context.fillRect(x - 130, y - 130, 260, 260);
-    context.fillStyle = "#fcfcfd";
+    context.fillStyle = PALETTE.paper;
     context.beginPath();
     context.arc(x, y, 52, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#20222e";
+    context.fillStyle = PALETTE.ink;
     context.font = `500 46px ${plain}`;
     context.fillText(firstLetter(name) ?? "", x, y + 16);
     context.fillStyle = "white";
     context.font = `500 34px ${plain}`;
     context.fillText(name, x, y + 98, 260);
     if (language) {
-      context.fillStyle = "#c9d3ff";
+      context.fillStyle = PALETTE.mint;
       context.font = `400 28px ${plain}`;
       context.fillText(LANGUAGES[language].native, x, y + 136, 260);
     }

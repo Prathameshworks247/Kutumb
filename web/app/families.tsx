@@ -31,7 +31,7 @@ export function Families() {
     else router.push(`/family/${data}`);
   }
 
-  if (recording) return <RecordVoice onSaved={() => setRecording(false)} />;
+  if (recording) return <RecordVoice onSaved={() => location.reload()} />;
   return (
     <>
       {error && <p role="alert" className="problem">{error}</p>}
@@ -41,7 +41,7 @@ export function Families() {
         <ul className="flex flex-col gap-3">
           {families?.map((family) => (
             <li key={family.id}>
-              <Link href={`/family/${family.id}`} className="card block font-display text-2xl transition-colors hover:border-indigo">{family.name}</Link>
+              <Link href={`/family/${family.id}`} className="card block font-display text-2xl transition-colors hover:border-peacock">{family.name}</Link>
             </li>
           ))}
         </ul>

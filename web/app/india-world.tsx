@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { hometownInScene } from "@/lib/india-scene";
 import { firstLetter } from "@/lib/name";
+import { glsl, PALETTE } from "@/lib/palette";
 import { hourInIndia, skyAt } from "@/lib/sky";
+import { BURSTS, makeFireworks } from "@/lib/fireworks";
+import { newYearAt } from "@/lib/new-year";
 import { settle } from "@/lib/stage-layout";
 import { terrainDots } from "@/lib/terrain";
 import { describe, IndiaMap, type Relative } from "./india-map";
+import { VoicePortrait } from "./voice-portrait";
 
 export type Spots = Record<string, { x: number; y: number }>;
 
@@ -18,6 +22,8 @@ type Props = {
   spots?: { current: Spots };
   /** Pretend it is this hour in India. */
   hour?: number;
+  /** New Year fireworks. Follows the date unless set. */
+  festive?: boolean;
 };
 
 const MOST_LAMPS = 12;
@@ -27,7 +33,8 @@ const LAND_VERTEX = `
   uniform float uPixels, uReveal, uTime;
   uniform vec3 uLand, uPeak, uSun, uFrom;
   uniform float uNight;
-  uniform vec4 uLamps[${MOST_LAMPS}];
+  uniform vec4 uLamps[${MOST_LAMPS}], uFlashes[${BURSTS}];
+  uniform vec3 uFlashColours[${BURSTS}];
   varying vec4 vColour;
   void main() {
     float light = 0.45 + 0.75 * max(0.0, dot(normalize(normal), normalize(uSun)));
@@ -45,7 +52,12 @@ const LAND_VERTEX = `
         place.y += ripple * 0.12;
       }
     }
-    colour = mix(colour, vec3(1.0, 0.5, 0.13), clamp(warmth, 0.0, 1.0) * 0.92);
+    colour = mix(colour, vec3(1.0, 0.25, 0.52), clamp(warmth, 0.0, 1.0) * 0.92);
+    // Fireworks light the land under them.
+    for (int i = 0; i < ${BURSTS}; i++) {
+      float away = distance(position.xz, uFlashes[i].xz);
+      colour = mix(colour, uFlashColours[i], uFlashes[i].w * exp(-away * away * 0.045) * 0.75);
+    }
     float shown = smoothstep(0.0, 3.0, uReveal - distance(position.xz, uFrom.xz));
     vColour = vec4(colour, shown * (0.88 + 0.12 * uNight));
     vec4 seen = modelViewMatrix * vec4(place + vec3(0.0, (1.0 - shown) * -1.5, 0.0), 1.0);
@@ -65,8 +77,8 @@ const THREAD_FRAGMENT = `
   void main() {
     if (vUv.x > uTime * 0.9) discard;
     float spark = smoothstep(0.1, 0.0, abs(fract(uTime * 0.28) * 1.4 - 0.2 - vUv.x));
-    vec3 far = mix(vec3(0.26, 0.33, 0.82), vec3(0.62, 0.7, 1.0), uNight);
-    gl_FragColor = vec4(mix(mix(vec3(1.0, 0.48, 0.1), far, vUv.x), vec3(1.0, 0.96, 0.88), spark), 0.92 * (1.0 - smoothstep(0.05, 0.45, uDown)));
+    vec3 far = mix(${glsl(PALETTE.peacock)}, vec3(0.5, 1.0, 0.88), uNight);
+    gl_FragColor = vec4(mix(mix(vec3(1.0, 0.2, 0.5), far, vUv.x), vec3(1.0, 0.95, 0.97), spark), 0.92 * (1.0 - smoothstep(0.05, 0.45, uDown)));
   }`;
 const GLOW_FRAGMENT = `
   varying vec2 vUv; uniform float uTime, uNight;
@@ -75,7 +87,7 @@ const GLOW_FRAGMENT = `
     float flicker = 0.92 + 0.08 * sin(uTime * 5.0) * sin(uTime * 3.1);
     float glow = pow(max(0.0, 1.0 - away), 2.4) * flicker * mix(0.55, 0.95, uNight);
     float flame = 1.0 - smoothstep(0.05, 0.09, away);
-    gl_FragColor = vec4(mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.95, 0.8), flame), max(glow, flame));
+    gl_FragColor = vec4(mix(vec3(1.0, 0.3, 0.55), vec3(1.0, 0.92, 0.94), flame), max(glow, flame));
   }`;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -133,7 +145,9 @@ export function IndiaWorld(props: Props) {
         {placed.map((person) => (
           <div key={person.id} data-id={person.id} data-hometown-of={person.name} data-live={person.inCall} className="lantern">
             <i className="lantern-stem" />
-            <span className="lantern-face">{firstLetter(person.name)}</span>
+            <span className="lantern-face">
+              {person.portrait ? <VoicePortrait of={person.portrait}>{firstLetter(person.name)}</VoicePortrait> : firstLetter(person.name)}
+            </span>
             <span className="lantern-name">{person.isMe ? "You" : person.name}</span>
           </div>
         ))}
@@ -155,11 +169,13 @@ function start(THREE: typeof import("three"), canvas: HTMLCanvasElement, box: HT
   const land = new THREE.BufferGeometry();
   land.setAttribute("position", new THREE.Float32BufferAttribute(dots.positions, 3));
   land.setAttribute("normal", new THREE.Float32BufferAttribute(dots.normals, 3));
+  const fireworks = makeFireworks(THREE);
+  scene.add(fireworks.points);
   const lamps = Array.from({ length: MOST_LAMPS }, () => new THREE.Vector4());
   const landLook = new THREE.ShaderMaterial({
     vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT, transparent: true, depthWrite: false,
     uniforms: {
-      ...shared, uPixels: { value: 1 }, uReveal: { value: 0 }, uLamps: { value: lamps }, uFrom: { value: new THREE.Vector3() },
+      ...shared, ...fireworks.light, uPixels: { value: 1 }, uReveal: { value: 0 }, uLamps: { value: lamps }, uFrom: { value: new THREE.Vector3() },
       uLand: { value: new THREE.Vector3() }, uPeak: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3() },
     },
   });
@@ -258,7 +274,7 @@ function start(THREE: typeof import("three"), canvas: HTMLCanvasElement, box: HT
       ratio = 1;
       resize();
     }
-    const { people, diving, hour, spots } = latest.current;
+    const { people, diving, hour, spots, festive } = latest.current;
     shared.uTime.value += passed;
     lights.children.forEach((child) => {
       const look = (child as import("three").Mesh).material as import("three").ShaderMaterial;
@@ -270,6 +286,11 @@ function start(THREE: typeof import("three"), canvas: HTMLCanvasElement, box: HT
     landLook.uniforms.uLand.value.set(...sky.land);
     landLook.uniforms.uPeak.value.set(...sky.peak);
     landLook.uniforms.uSun.value.set(...sky.sun);
+    fireworks.pixels(landLook.uniforms.uPixels.value);
+    fireworks.draw(passed, !still && !diving && (festive ?? newYearAt(new Date()) !== null), () => {
+      const home = homes[Math.floor(Math.random() * homes.length)]?.at ?? middle; // over someone's town, more or less
+      return [home.x + (Math.random() - 0.5) * 9, 4 + Math.random() * 3.5, home.z + (Math.random() - 0.5) * 7];
+    });
     landLook.uniforms.uReveal.value = still ? 99 : Math.min(99, landLook.uniforms.uReveal.value + passed * 22);
 
     lean.x += ((still ? 0 : pointer.x) - lean.x) * Math.min(1, passed * 3);
@@ -315,6 +336,7 @@ function start(THREE: typeof import("three"), canvas: HTMLCanvasElement, box: HT
     watcher.disconnect();
     removeEventListener("pointermove", move);
     forget();
+    fireworks.close();
     [land, glowShape, landLook, glowLook].forEach((used) => used.dispose());
     renderer.dispose();
   };

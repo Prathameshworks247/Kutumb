@@ -6,7 +6,10 @@ import { IndiaWorld, type Spots } from "@/app/india-world";
 import { KeepsakeDialog } from "@/app/keepsake";
 import type { Keepsake } from "@/lib/keepsake";
 import { hourInIndia } from "@/lib/sky";
+import { NewYear } from "@/app/new-year";
+import { newYearAt } from "@/lib/new-year";
 import { Demo } from "../demo";
+import { VOICES } from "../voices";
 
 const RELATIVES = [
   { id: "aai", name: "आई", hometown: "Pune", isMe: false, inCall: true },
@@ -18,6 +21,7 @@ const RELATIVES = [
 export function DemoFamily() {
   const [hometown, setHometown] = useState<string | null>("Delhi");
   const [hour, setHour] = useState<number>(); // the real time until someone moves the slider
+  const [festive, setFestive] = useState<boolean>(); // the real date until someone ticks the box
   const [origins, setOrigins] = useState<Spots | null>(null); // set while in the call
   const [dived, setDived] = useState(false);
   const [keepsake, setKeepsake] = useState<Keepsake | null>(null);
@@ -34,13 +38,14 @@ export function DemoFamily() {
       {!origins && (
         <div>
           <h2 className="world-title">Demo family</h2>
+          <NewYear always={festive} />
           <p className="world-text">आई and தாத்தா are on a call now.</p>
         </div>
       )}
       {!(origins && dived) && (
         <IndiaWorld
-          people={[{ id: "rohan", name: "Rohan", hometown, isMe: true, inCall: false }, ...RELATIVES]}
-          diving={origins !== null} spots={spots} hour={hour}
+          people={[{ id: "rohan", name: "Rohan", hometown, isMe: true, inCall: false }, ...RELATIVES].map((p) => ({ ...p, portrait: VOICES[p.id] }))}
+          diving={origins !== null} spots={spots} hour={hour} festive={festive}
         />
       )}
       {origins ? (
@@ -63,6 +68,14 @@ export function DemoFamily() {
               ref={(slider) => { if (slider && hour === undefined) slider.value = String(hourInIndia(new Date())); }}
               onChange={(event) => setHour(Number(event.target.value))}
             />
+          </label>
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox" className="size-5 shrink-0 accent-ink"
+              ref={(box) => { if (box && festive === undefined) box.checked = newYearAt(new Date()) !== null; }}
+              onChange={(event) => setFestive(event.target.checked)}
+            />
+            New Year sky
           </label>
         </div>
       )}

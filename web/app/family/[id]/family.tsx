@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FamilyCall } from "@/app/call";
 import { HometownSelect } from "@/app/india-map";
 import { IndiaWorld, type Spots } from "@/app/india-world";
+import { NewYear } from "@/app/new-year";
 import { api } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
 type Details = {
   name: string;
   created_by: string;
-  family_members: { user_id: string; profiles: { name: string; hometown: string | null } }[];
+  family_members: { user_id: string; profiles: { name: string; hometown: string | null; portrait: string | null } }[];
 };
 
 const REFRESH_MS = 5000;
@@ -29,7 +30,7 @@ export function Family({ id }: { id: string }) {
 
   const refresh = useCallback(async () => {
     const [details, session, call] = await Promise.all([
-      supabase().from("families").select("name, created_by, family_members(user_id, profiles(name, hometown))").eq("id", id).maybeSingle<Details>(),
+      supabase().from("families").select("name, created_by, family_members(user_id, profiles(name, hometown, portrait))").eq("id", id).maybeSingle<Details>(),
       supabase().auth.getSession(),
       api(`/api/families/${id}/call`).catch(() => null),
     ]);
@@ -90,7 +91,7 @@ export function Family({ id }: { id: string }) {
   return (
     <>
       {!inCall && <Link href="/" className="link world-link self-start">Your families</Link>}
-      {!inCall && <h2 className="world-title">{family.name}</h2>}
+      {!inCall && <div><h2 className="world-title">{family.name}</h2><NewYear /></div>}
       {!(inCall && dived) && (
         <IndiaWorld
           diving={inCall}
@@ -105,7 +106,7 @@ export function Family({ id }: { id: string }) {
         />
       )}
       {error && !inCall && <p role="alert" className="problem">{error}</p>}
-      {live && <FamilyCall title={family.name} familyId={id} live={live} spots={spots} onChange={changeCall} />}
+      {live && <FamilyCall title={family.name} familyId={id} live={live} portraits={Object.fromEntries(family.family_members.map((m) => [m.user_id, m.profiles.portrait]))} spots={spots} onChange={changeCall} />}
       {!inCall && (
         <section aria-labelledby="members" className="card flex flex-col gap-4">
           <h3 id="members">Members</h3>

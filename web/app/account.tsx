@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { LANGUAGES } from "@/lib/languages";
+import { NewYear } from "./new-year";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
+import { Opening } from "./opening";
 import { RecordVoice } from "./record-voice";
+import { VoicePortrait } from "./voice-portrait";
 
-type Profile = { name: string; voices: { user_id: string } | null };
+type Profile = { name: string; portrait: string | null; voices: { user_id: string } | null };
 
 /** Google, or phone then code, then name and voice the first time, then the page inside. */
 export function Account({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(); // undefined until the saved session is read
   const [profile, setProfile] = useState<Profile | null>(); // undefined until loaded, null if they have none yet
   const [phone, setPhone] = useState("");
@@ -26,7 +31,7 @@ export function Account({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async () => {
     if (!userId) return setProfile(undefined);
     const { data, error } = await supabase()
-      .from("profiles").select("name, voices(user_id)").eq("id", userId).maybeSingle<Profile>();
+      .from("profiles").select("name, portrait, voices(user_id)").eq("id", userId).maybeSingle<Profile>();
     setError(error ? "Couldn't load your account. Check your internet and reload the page." : "");
     if (!error) setProfile(data);
   }, [userId]);
@@ -85,7 +90,10 @@ export function Account({ children }: { children: ReactNode }) {
     return (
       <>
         <p className="chrome flex items-center justify-between gap-3 text-base">
-          <span>Signed in as <strong>{profile.name}</strong></span>
+          <span className="flex items-center gap-2">
+            {profile.portrait && <span className="size-11 shrink-0"><VoicePortrait of={profile.portrait} /></span>}
+            <span>Signed in as <strong>{profile.name}</strong></span>
+          </span>
           {/* "local" leaves your other devices signed in */}
           <button onClick={() => supabase().auth.signOut({ scope: "local" })} className="link world-link">Sign out</button>
         </p>
@@ -96,6 +104,7 @@ export function Account({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {!userId && pathname === "/" && <Opening />}
       {!userId && <Welcome />}
       {problem}
       {userId ? (
@@ -143,6 +152,7 @@ function Welcome() {
   return (
     <div className="flex flex-col items-center gap-6 pb-4 pt-16 text-center sm:pt-24">
       <p className="text-balance font-display text-4xl leading-[1.08] tracking-tight sm:text-6xl">Every voice, every language, one family call</p>
+      <NewYear />
       <p className="max-w-md text-balance text-muted">Speak the way you do at home. Your family hears you in their own language, still in your voice.</p>
       <Link href="/demo/family" className="button-quiet">Meet a demo family</Link>
       <ul aria-label="Languages" className="pearls">

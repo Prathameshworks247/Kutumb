@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
+import { PALETTE } from "@/lib/palette";
 
 type End = { x: number; y: number };
 
-/** Voices on their way from one bubble to another, from saffron to indigo as they change language. */
+/** Voices on their way from one bubble to another, from pink to peacock as they change language. */
 export function Ribbons({ lines, width, height }: { lines: { from: End; to: End }[]; width: number; height: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shape = JSON.stringify(lines);
@@ -41,8 +42,8 @@ export function Ribbons({ lines, width, height }: { lines: { from: End; to: End 
           return [from.x + dx * along - (dy / length) * away, from.y + dy * along + (dx / length) * away] as const;
         };
         const colour = context.createLinearGradient(from.x, from.y, to.x, to.y);
-        colour.addColorStop(0.2, "#ff7a1a");
-        colour.addColorStop(0.75, "#4353d0");
+        colour.addColorStop(0.2, PALETTE.rani);
+        colour.addColorStop(0.75, PALETTE.peacock);
         context.strokeStyle = colour;
         for (const strand of [0, 1, 2]) {
           context.lineWidth = strand === 0 ? 2.25 : 1.25;

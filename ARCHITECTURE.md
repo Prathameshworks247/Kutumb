@@ -170,7 +170,7 @@ This decides what you hear. It isn't a security boundary: everyone in the room i
 ## 5. Data model
 
 ```sql
-profiles          (id uuid pk → auth.users, name, hometown)
+profiles          (id uuid pk → auth.users, name, hometown, portrait)
 voices            (user_id pk → profiles, voice_id, sample_path, consent_text, consent_at)
 families          (id, name, created_by)
 family_members    (family_id, user_id, pk(family_id, user_id))

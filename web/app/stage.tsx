@@ -7,10 +7,13 @@ import { bubbleAt, layoutStage, TINY } from "@/lib/stage-layout";
 import type { Spots } from "./india-world";
 import { Pearls } from "./pearls";
 import { Ribbons } from "./ribbons";
+import { VoicePortrait } from "./voice-portrait";
 
 export type Person = {
   identity: string;
   name: string;
+  /** The shape of their voice, if they have one. */
+  portrait?: string | null;
   bubble: string | undefined;
   isMe: boolean;
   isHost: boolean;
@@ -197,7 +200,7 @@ export function Stage({ people, onMove, loudness, origins = {} }: Props) {
             <li
               key={person.identity}
               data-person={person.name} data-in={language ?? "waiting"} data-dragged={isDragged}
-              data-tiny={!isDragged && language !== undefined && (places.bubbles[language]?.r ?? 0) < TINY}
+              data-tiny={!isDragged && arrival !== "held" && language !== undefined && (places.bubbles[language]?.r ?? 0) < TINY}
               data-voice={person.isSpeaking || person.isTranslating}
               className="face"
               style={{
@@ -208,7 +211,10 @@ export function Stage({ people, onMove, loudness, origins = {} }: Props) {
               } as CSSProperties}
             >
               <Tag {...dragging(person)} className="face-disc">
-                <span aria-hidden>{firstLetter(person.name)}</span>
+                {person.portrait && (
+                  <VoicePortrait of={person.portrait} pixels={240} loudness={() => loudness(person.identity)}>{firstLetter(person.name)}</VoicePortrait>
+                )}
+                <span aria-hidden className="face-letter" data-behind={Boolean(person.portrait)}>{firstLetter(person.name)}</span>
                 <span className="sr-only">{person.name}, {status}{onMove && ". Choose a language"}</span>
                 {language && person.isMuted && <MutedIcon />}
               </Tag>

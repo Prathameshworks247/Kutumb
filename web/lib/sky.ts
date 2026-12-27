@@ -2,9 +2,9 @@ type Colour = [red: number, green: number, blue: number];
 export type Sky = { top: string; bottom: string; land: Colour; peak: Colour; sun: Colour; /** 0 by day, 1 at night */ night: number };
 
 const look = (top: string, bottom: string, land: string, peak: string, night: number) => ({ top, bottom, land, peak, night });
-const NIGHT = look("#0b0d24", "#2a2f66", "#46509c", "#c9d3ff", 1);
-const EDGE = look("#3a3a7c", "#ff9a5c", "#5a4f94", "#ffe0c2", 0.75); // sunrise and sunset
-const DAY = look("#c3cdff", "#fcfcfd", "#7f8bd6", "#38448f", 0);
+const NIGHT = look("#03171c", "#0d4a4f", "#1f8580", "#c4fff0", 1);
+const EDGE = look("#2b2358", "#ff7f9f", "#6b3d86", "#ffd9e4", 0.75); // sunrise and sunset
+const DAY = look("#b9ebdf", "#fafcfb", "#4fb0a2", "#0c5c57", 0);
 const TIMES = [[0, NIGHT], [5, NIGHT], [6.1, EDGE], [7.6, DAY], [16.8, DAY], [18.3, EDGE], [19.6, NIGHT], [24, NIGHT]] as const;
 
 const parse = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Colour;

@@ -16,11 +16,14 @@ type Status = "idle" | "translating" | "paused";
 
 const person = (p: Participant) => ({ identity: p.identity, bubble: p.attributes.bubble, isAgent: p.isAgent });
 
+type Portraits = Record<string, string | null>;
 type FamilyCallProps = {
   title: string;
   familyId: string;
   /** Names of who is in the call now, empty if there is none. */
   live: string[];
+  /** The shape of each relative's voice, by their id. */
+  portraits: Portraits;
   /** Where everyone is on the map, for the way into the call. */
   spots: { current: Spots };
   /** Tells the page whether you are in the call. */
@@ -28,7 +31,7 @@ type FamilyCallProps = {
 };
 
 /** Starts or joins a family's call, then shows it. */
-export function FamilyCall({ title, familyId, live, spots, onChange }: FamilyCallProps) {
+export function FamilyCall({ title, familyId, live, portraits, spots, onChange }: FamilyCallProps) {
   const [call, setCall] = useState<{ room: Room; token: string; origins: Spots } | null>(null);
   const [keepsake, setKeepsake] = useState<Keepsake | null>(null);
   const [error, setError] = useState("");
@@ -80,7 +83,7 @@ export function FamilyCall({ title, familyId, live, spots, onChange }: FamilyCal
     return () => { gone.current = true; };
   }, []);
 
-  if (call) return <Call title={title} room={call.room} token={call.token} origins={call.origins} onEnd={end} />;
+  if (call) return <Call title={title} room={call.room} token={call.token} origins={call.origins} portraits={portraits} onEnd={end} />;
   return (
     <>
     {keepsake && <KeepsakeDialog keepsake={keepsake} onClose={() => setKeepsake(null)} />}
@@ -104,9 +107,9 @@ export function FamilyCall({ title, familyId, live, spots, onChange }: FamilyCal
   );
 }
 
-type CallProps = { title: string; room: Room; token: string; origins: Spots; onEnd: (reason: DisconnectReason | undefined, keepsake: Keepsake) => void };
+type CallProps = { title: string; room: Room; token: string; origins: Spots; portraits: Portraits; onEnd: (reason: DisconnectReason | undefined, keepsake: Keepsake) => void };
 
-function Call({ title, room, token, origins, onEnd }: CallProps) {
+function Call({ title, room, token, origins, portraits, onEnd }: CallProps) {
   const [meter] = useState(() => new VoiceMeter());
   const [keepsake] = useState(() => newKeepsake(title));
   const [, redraw] = useState(0);
@@ -219,6 +222,7 @@ function Call({ title, room, token, origins, onEnd }: CallProps) {
         people={people.map((p) => ({
           identity: p.identity,
           name: p.name || "Someone",
+          portrait: portraits[p.identity],
           bubble: p.attributes.bubble,
           isMe: p === me,
           isHost: p.identity === host,

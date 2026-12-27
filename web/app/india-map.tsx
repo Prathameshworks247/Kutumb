@@ -3,7 +3,7 @@ import { firstLetter } from "@/lib/name";
 import { DOTS, HOMETOWNS, hometownOnMap, MAP } from "@/lib/india";
 import { settle } from "@/lib/stage-layout";
 
-export type Relative = { id: string; name: string; hometown: string | null; isMe: boolean; inCall: boolean };
+export type Relative = { id: string; name: string; hometown: string | null; portrait?: string | null; isMe: boolean; inCall: boolean };
 
 /** Where everyone is from, with a thread from you to each of them. */
 export function IndiaMap({ people }: { people: Relative[] }) {
@@ -26,7 +26,7 @@ export function IndiaMap({ people }: { people: Relative[] }) {
           <mask id="spread" maskUnits="userSpaceOnUse" x="-50" y="-50" width="700" height="750">
             <circle className="map-spread" cx={from?.x ?? 250} cy={from?.y ?? 320} fill="url(#reveal)" />
           </mask>
-          <radialGradient id="warmth"><stop stopColor="#ff7a1a" stopOpacity="0.5" /><stop offset="1" stopColor="#ff7a1a" stopOpacity="0" /></radialGradient>
+          <radialGradient id="warmth"><stop stopColor="var(--color-rani)" stopOpacity="0.5" /><stop offset="1" stopColor="var(--color-rani)" stopOpacity="0" /></radialGradient>
         </defs>
         <g mask="url(#spread)">
           {placed.map(({ id, home }) => <circle key={id} cx={home.x} cy={home.y} r="75" fill="url(#warmth)" />)}
@@ -39,7 +39,7 @@ export function IndiaMap({ people }: { people: Relative[] }) {
           return (
             <g key={id} style={{ "--n": i } as CSSProperties}>
               <linearGradient id={`thread-${id}`} gradientUnits="userSpaceOnUse" x1={from.x} y1={from.y} x2={home.x} y2={home.y}>
-                <stop offset="0.1" stopColor="#ff7a1a" /><stop offset="0.9" stopColor="#4353d0" />
+                <stop offset="0.1" stopColor="var(--color-rani)" /><stop offset="0.9" stopColor="var(--color-peacock)" />
               </linearGradient>
               <path d={path} pathLength="1" className="map-thread" stroke={`url(#thread-${id})`} />
               <path d={path} pathLength="1" className="map-spark" />

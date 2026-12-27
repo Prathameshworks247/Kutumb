@@ -20,9 +20,19 @@ In Kutumb everyone sits in a **language bubble**. Aai speaks Marathi, and Thatha
 
 ## A look around
 
+### One voice crosses India
+
+The home page opens in the dark. A single voice sets off from Pune, lights each town in its own language as it passes, and then the whole map gathers itself into the name. Any key or tap skips it.
+
+![The name Kutumb, made of thousands of dots of light](docs/images/opening.jpg)
+
+### Your voice is your picture
+
+As you record your voice, it shapes clay on a potter's wheel: time goes around, pitch goes up, and louder parts stand out. What comes off the wheel is your picture everywhere in Kutumb, and it swells when you speak.
+
 ### Your family on the map
 
-Everyone's hometown, on a 3D map of India lit for the time it is there now. Threads run from you to each relative, and people already on a call pulse.
+Everyone's hometown, on a 3D map of India lit for the time it is there now. Threads run from you to each relative, and people already on a call pulse. From 26 December to 5 January there are New Year fireworks over it, and a countdown to midnight in India.
 
 | Night | Early evening |
 |---|---|

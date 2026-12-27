@@ -12,8 +12,9 @@ export default function PrivacyPage() {
         <li>How you sign in: your phone number, or the name, email address and picture your Google account shares.</li>
         <li>The name your family calls you, your hometown if you pick one, and the families you are in.</li>
         <li>The recording you make of your voice, a computer copy of that voice, and when you agreed to it.</li>
+        <li>The shape your voice made as you recorded, which is your picture. It is 192 numbers, too coarse to hear or copy you from.</li>
       </ul>
-      <p>Relatives in your families see your name and hometown. They can&apos;t download your recording or your voice.</p>
+      <p>Relatives in your families see your name, picture and hometown. They can&apos;t download your recording or your voice.</p>
       <h2>What happens in a call</h2>
       <p>
         What you say is turned into text, translated, and spoken in the copy of your voice, as you speak. Kutumb

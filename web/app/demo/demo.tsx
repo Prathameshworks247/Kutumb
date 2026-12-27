@@ -6,6 +6,7 @@ import { CallScreen, type Line } from "@/app/call-screen";
 import { isLanguage } from "@/lib/languages";
 import type { Spots } from "@/app/india-world";
 import { type Keepsake, meet, newKeepsake, weave } from "@/lib/keepsake";
+import { VOICES } from "./voices";
 import CAPTIONS from "./captions.json"; // made with the translation calls use, then corrected by hand in Marathi
 
 const TURN_MS = 5000;
@@ -60,6 +61,7 @@ export function Demo({ origins, onLeave }: { origins?: Spots; onLeave?: (keepsak
       title="Demo call"
       people={family.map((p) => ({
         ...p,
+        portrait: VOICES[p.identity],
         isMe: p.identity === "rohan",
         isHost: p.identity === "rohan",
         isSpeaking: talking?.identity === p.identity && !talking.translating,

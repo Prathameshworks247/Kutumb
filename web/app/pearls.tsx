@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { glsl, PALETTE } from "@/lib/palette";
 
 const MARGIN = 60; // room for ripples and rings outside the stage
 const VERTEX = `varying vec2 vAt; void main() { vAt = position.xy * 2.6; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -46,23 +47,23 @@ const FRAGMENT = `
     vec3 normal = normalize(vec3(vAt / edge, depth) + wobble * (0.1 + 0.25 * uLoud));
     float rim = pow(1.0 - depth, 2.2);
 
-    vec3 colour = mix(vec3(1.0), vec3(0.93, 0.945, 1.0), smoothstep(0.5, -0.9, vAt.y));
+    vec3 colour = mix(vec3(1.0), vec3(0.92, 0.98, 0.965), smoothstep(0.5, -0.9, vAt.y));
     // Mother of pearl, only towards the rim so names stay easy to read.
     vec3 sheen = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.18, 0.42) + normal.x * 0.35 + normal.y * 0.55 + uTime * 0.02 + uSeed));
-    colour = mix(colour, mix(vec3(0.75, 0.8, 1.0), sheen, 0.4), rim * 0.75);
+    colour = mix(colour, mix(${glsl(PALETTE.mint)}, sheen, 0.35), rim * 0.75);
 
     // The voice is a liquid inside. It rises, sloshes and settles.
     float surface = -0.42 + 0.3 * uLoud + sin(vAt.x * 3.2 + uTime * 2.6) * (0.025 + 0.07 * uLoud) + sin(vAt.x * 5.3 - uTime * 3.4) * 0.035 * uLoud;
     surface = mix(-1.3, surface, uVoice);
     float under = smoothstep(0.02, -0.02, vAt.y - surface);
-    vec3 liquid = mix(vec3(1.0, 0.8, 0.64), vec3(1.0, 0.5, 0.13), smoothstep(0.0, -0.75, vAt.y - surface));
+    vec3 liquid = mix(vec3(1.0, 0.72, 0.83), ${glsl(PALETTE.rani)}, smoothstep(0.0, -0.75, vAt.y - surface));
     colour = mix(colour, mix(liquid, vec3(1.0), 0.1 * depth), under * 0.94);
     float haze = smoothstep(0.75, 0.0, vAt.y - surface) * (1.0 - under);
-    colour = mix(colour, vec3(0.75, 0.8, 1.0), haze * 0.55 * uVoice);
+    colour = mix(colour, ${glsl(PALETTE.mint)}, haze * 0.55 * uVoice);
     colour += smoothstep(0.035, 0.0, abs(vAt.y - surface)) * 0.3 * uVoice;
 
     // Someone is held over it.
-    colour = mix(colour, vec3(0.26, 0.33, 0.82), uOver * (0.08 + 0.85 * smoothstep(0.93, 0.98, away)));
+    colour = mix(colour, ${glsl(PALETTE.peacock)}, uOver * (0.08 + 0.85 * smoothstep(0.93, 0.98, away)));
 
     float shine = pow(max(0.0, dot(normal, normalize(vec3(-0.45, 0.62, 0.65)))), 70.0);
     float under_light = pow(max(0.0, dot(normal, normalize(vec3(0.5, -0.72, 0.45)))), 14.0);

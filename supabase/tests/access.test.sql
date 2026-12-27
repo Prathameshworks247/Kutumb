@@ -1,7 +1,7 @@
 -- Who may read and change what. Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id) values
   ('a0000000-0000-0000-0000-000000000001'), ('b0000000-0000-0000-0000-000000000002'), ('c0000000-0000-0000-0000-000000000003');
@@ -17,6 +17,7 @@ insert into profiles values (auth.uid(), 'आई');
 update profiles set hometown = 'Pune';
 select throws_ok($$ insert into profiles values ('b0000000-0000-0000-0000-000000000002', 'Fake') $$, '42501', null, 'cannot create a profile for someone else');
 select throws_ok($$ update profiles set name = '  ' $$, '23514', null, 'a blank name is refused');
+select throws_ok($$ update profiles set portrait = 'a picture' $$, '23514', null, 'a portrait is digits only');
 insert into seen (family) select create_family(' Patil ');
 update seen set invite = create_invite(family);
 select is((select name from families), 'Patil', 'the creator is in the family');
