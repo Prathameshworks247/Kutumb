@@ -221,7 +221,7 @@ function start(THREE: typeof import("three"), canvas: HTMLCanvasElement, box: HT
     const { clientWidth: width, clientHeight: height } = box;
     if (!width || !height) return;
     const wide = width >= 1024;
-    free = wide ? { x: 0, y: 60, width: width - 440, height: height - 80 } : { x: 0, y: 130, width, height: height * 0.62 - 130 };
+    free = wide ? { x: 0, y: 60, width: width - 440, height: height - 80 } : { x: 0, y: 160, width, height: height * 0.62 - 150 };
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = free.width / free.height;
