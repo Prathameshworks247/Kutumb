@@ -48,11 +48,13 @@
   }
 }
 
+/* Next keeps the page you left in the document with display: none, so every :has() here must skip hidden ones. */
+
 /* The call */
 @layer components {
   .call { @apply fixed inset-0 z-10 flex h-dvh flex-col overflow-hidden bg-paper; }
-  body:has(.call) { overflow: hidden; }
-  body:has(.call) .chrome { display: none; }
+  body:has(.call:not([style*="display: none"], [style*="display: none"] *)) { overflow: hidden; }
+  body:has(.call:not([style*="display: none"], [style*="display: none"] *)) .chrome { display: none; }
   /* The room's light: low when it is quiet, up while someone speaks, and a wash when your language changes. */
   .call .glow { @apply z-0; opacity: 0.45; transform-origin: top; transition: opacity 0.9s; animation: wash 1.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .call .glow[data-voice="true"] { opacity: 1; }
@@ -202,7 +204,7 @@
 /* India in 3D behind the family page */
 @layer components {
   .india-world { @apply pointer-events-none fixed inset-0 -z-10 overflow-hidden; transition: background 1.5s; }
-  body:has(.india-world) .glow.chrome { display: none; }
+  body:has(.india-world:not([style*="display: none"], [style*="display: none"] *)) .glow.chrome { display: none; }
   .world-title { @apply text-4xl sm:text-5xl; }
   .world-text { @apply mt-2; }
   body[data-night="true"] :is(h1.chrome, p.chrome, .world-title, .world-text, .world-link) { @apply text-white; text-shadow: 0 1px 12px rgb(3 20 23 / 0.7); }
@@ -210,8 +212,8 @@
   .india-room { height: 44dvh; }
   @media (min-width: 64rem) {
     .india-room { display: none; }
-    body:has(.india-world) main { @apply mr-8! max-w-[25rem]! px-0!; }
-    body:has(.india-world) main h1 { @apply self-start!; }
+    body:has(.india-world:not([style*="display: none"], [style*="display: none"] *)) main { @apply mr-8! max-w-[25rem]! px-0!; }
+    body:has(.india-world:not([style*="display: none"], [style*="display: none"] *)) main h1 { @apply self-start!; }
   }
 
   /* A face floating over its town, on a stem as long and as slanted as it needs to be */
@@ -247,9 +249,9 @@
 /* The title: one name at a time, 2 s each. It breaks up as it arrives and as it goes, and holds still between so it can be read. */
 @layer components {
   .title { @apply self-center font-display text-3xl tracking-tight; }
-  main:has(.pearls) .title { @apply text-5xl sm:text-6xl; }
+  main:has(.pearls:not([style*="display: none"], [style*="display: none"] *)) .title { @apply text-5xl sm:text-6xl; }
   .title a { @apply grid justify-items-center leading-[1.3]; }
-  body:has(.india-world) .title a { @apply lg:justify-items-start; }
+  body:has(.india-world:not([style*="display: none"], [style*="display: none"] *)) .title a { @apply lg:justify-items-start; }
   .title span { @apply relative whitespace-nowrap; grid-area: 1 / 1; animation: title-name 8s calc(var(--n) * 2s) steps(1) infinite; }
   .title span:not(:first-child) { opacity: 0; } /* until its turn comes */
   /* Two coloured copies that slip sideways in slices while it breaks up */

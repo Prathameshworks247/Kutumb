@@ -28,6 +28,13 @@ export function Account({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // Coming back from Google can restore this page as it was left, with its buttons still waiting.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false); };
+    addEventListener("pageshow", restored);
+    return () => removeEventListener("pageshow", restored);
+  }, []);
+
   const loadProfile = useCallback(async () => {
     if (!userId) return setProfile(undefined);
     const { data, error } = await supabase()
