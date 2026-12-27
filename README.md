@@ -6,7 +6,7 @@
 
 Speak the way you do at home. Your family hears you in their own language, still in your voice.
 
-**[Try the demo](https://kutumb-mu.vercel.app/demo/family)** (no sign-in or microphone) · [Open Kutumb](https://kutumb-mu.vercel.app)
+**[Watch the video](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)** (95 seconds, with sound) · **[Try the demo](https://kutumb-mu.vercel.app/demo/family)** (no sign-in or microphone) · [Open Kutumb](https://kutumb-mu.vercel.app)
 
 ![The map of India dives into a call, and the host drags Meera into Bengali](docs/images/demo.gif)
 
@@ -17,6 +17,12 @@ Speak the way you do at home. Your family hears you in their own language, still
 *Kutumb* means family. In many Indian families, grandparents, parents and children are each most at home in a different language, so on a group call someone always ends up translating or staying quiet.
 
 In Kutumb everyone sits in a **language bubble**. Aai speaks Marathi, and Thatha hears her in Tamil while Rohan hears her in English, both in a copy of her own voice. People in the same bubble hear each other directly, with nothing in between.
+
+## Watch it work
+
+[![Two phones in a translated call: Aai speaks Marathi and Rohan hears English in her voice 2.2 seconds later](docs/images/demo-video.jpg)](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)
+
+A real translated call at its real speed, with a stopwatch on every sentence. Aai and Rohan are played by computer voices.
 
 ## A look around
 
