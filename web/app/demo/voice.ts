@@ -13,10 +13,9 @@ export function allowSound() {
 export function openVoice() {
   const sound = (context ??= new AudioContext());
   const meter = sound.createAnalyser();
-  // Another bubble's language comes through as a murmur, like talk behind a wall.
-  const wall = new BiquadFilterNode(sound, { type: "lowpass", frequency: 260 });
-  const quiet = new GainNode(sound, { gain: 0.35 });
-  wall.connect(quiet).connect(sound.destination);
+  // Measured even when it can't be heard, so the speaker's bubble still moves.
+  const silence = new GainNode(sound, { gain: 0 });
+  meter.connect(silence).connect(sound.destination);
   const samples = new Float32Array(1024);
   const clips = new Map<string, Promise<AudioBuffer | null>>();
   let playing: AudioBufferSourceNode | undefined;
@@ -36,14 +35,14 @@ export function openVoice() {
   return {
     load,
     /** Returns how many milliseconds it lasts. Without sound the captions still keep time. */
-    play(clip: AudioBuffer | null, muffled: boolean) {
+    play(clip: AudioBuffer | null, audible: boolean) {
       stop();
       if (!clip) return 3000;
       if (sound.state === "running") {
         playing = sound.createBufferSource();
         playing.buffer = clip;
         playing.connect(meter);
-        playing.connect(muffled ? wall : sound.destination);
+        if (audible) playing.connect(sound.destination);
         playing.start();
       }
       return clip.duration * 1000;
@@ -55,7 +54,7 @@ export function openVoice() {
     },
     close() {
       stop();
-      quiet.disconnect();
+      silence.disconnect();
     },
   };
 }

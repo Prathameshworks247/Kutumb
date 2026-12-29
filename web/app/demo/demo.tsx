@@ -72,7 +72,8 @@ export function Demo({ origins, onLeave }: { origins?: Spots; onLeave?: (keepsak
               speaker: line.by === latest.current.ears ? "You" : `You hear ${name} in ${LANGUAGES[lang].name}`,
             }]);
           }
-          await wait(sound.play(clip, !mine));
+          const lasts = sound.play(clip, mine);
+          await wait(mine ? lasts : Math.min(lasts, 2500)); // nobody needs to sit through silence
         };
         setTalking({ identity: line.by, translating: false });
         setHeard({ [from]: line[from] });

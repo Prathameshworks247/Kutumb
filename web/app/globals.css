@@ -174,18 +174,28 @@
     width: calc(var(--size) * 4.4rem);
     height: calc(var(--size) * 4.4rem);
     font-size: calc(var(--size) * 0.95rem);
-    animation: drift calc(7s + var(--n) * 0.6s) ease-in-out calc(var(--n) * -1.9s) infinite alternate;
+    --roam: 4px;
+    animation: roam calc(13s + mod(var(--n) * 5, 7) * 1.3s) ease-in-out calc(var(--n) * -3.7s) infinite;
     -webkit-tap-highlight-color: transparent;
   }
   .pearls .pearl { @apply grid size-full place-items-center font-medium; }
   @media (min-width: 64rem) {
     .pearls { @apply pointer-events-none absolute inset-x-0 top-0 z-0 mx-auto h-[52rem] max-w-[90rem] p-0; }
-    .pearls li { @apply pointer-events-auto absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: calc(var(--size) * 6.2rem); height: calc(var(--size) * 6.2rem); font-size: calc(var(--size) * 1.3rem); }
+    .pearls li { @apply pointer-events-auto absolute; --roam: clamp(20px, 2.4vw, 38px); left: var(--x); top: var(--y); translate: -50% -50%; width: calc(var(--size) * 6.2rem); height: calc(var(--size) * 6.2rem); font-size: calc(var(--size) * 1.3rem); }
     /* The words and buttons stay in front of any bubble they meet. */
     :has(> .pearls) > :not(.pearls), main:has(.pearls) > :not(.opening, :has(.pearls)) { @apply relative z-[1]; }
     :has(> .pearls) > p { @apply pointer-events-none; } /* its empty edges would cover bubbles */
   }
+  .pearls li:nth-child(even) { animation-direction: reverse; }
+  /* A slow wander that ends where it began */
+  @keyframes roam {
+    0%, 100% { transform: translate(0, calc(var(--roam) * -0.9)); }
+    22% { transform: translate(calc(var(--roam) * 0.9), calc(var(--roam) * -0.1)); }
+    45% { transform: translate(calc(var(--roam) * 0.25), var(--roam)); }
+    70% { transform: translate(calc(var(--roam) * -0.95), calc(var(--roam) * 0.3)); }
+  }
   @media (hover: hover) {
+    .pearls li:hover { animation-play-state: paused; } /* so it can be caught */
     .pearls li:hover .pearl { animation: wobble 0.9s ease-out, jelly 1.5s ease-in-out 0.9s infinite; }
   }
   @keyframes wobble {
