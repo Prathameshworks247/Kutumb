@@ -7,7 +7,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { HowItWorks } from "./how-it-works";
 import { NewYear } from "./new-year";
 import { isName } from "@/lib/name";
-import { toPhone } from "@/lib/phone";
+// import { toPhone } from "@/lib/phone"; // phone sign-in
 import { supabase } from "@/lib/supabase";
 import { Opening } from "./opening";
 import { RecordVoice } from "./record-voice";
@@ -15,12 +15,12 @@ import { VoicePortrait } from "./voice-portrait";
 
 type Profile = { name: string; portrait: string | null; voices: { user_id: string } | null };
 
-/** Google, or phone then code, then name and voice the first time, then the page inside. */
+/** Google, then name and voice the first time, then the page inside. */
 export function Account({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(); // undefined until the saved session is read
   const [profile, setProfile] = useState<Profile | null>(); // undefined until loaded, null if they have none yet
-  const [phone, setPhone] = useState("");
+  // const [phone, setPhone] = useState(""); // phone sign-in
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -59,13 +59,14 @@ export function Account({ children }: { children: ReactNode }) {
     setBusy(false);
   };
 
+  /* Phone sign-in is off until real numbers can get a code.
   const sendCode = step(async (typed) => {
     const number = toPhone(typed);
     if (!number) return "Enter a 10-digit mobile number, or start with + and the country code.";
     const { error } = await supabase().auth.signInWithOtp({ phone: number });
     if (error) return error.status === 429 ? "Too many tries. Wait a minute, then try again." : "Couldn't send a code to that number. Continue with Google instead.";
     setPhone(number);
-  });
+  }); */
 
   /** Leaves for Google, which comes back to this same page, so invite links keep working. */
   async function useGoogle() {
@@ -78,11 +79,12 @@ export function Account({ children }: { children: ReactNode }) {
     setBusy(false);
   }
 
+  /* Phone sign-in
   const checkCode = step(async (token) => {
     const { error } = await supabase().auth.verifyOtp({ phone, token, type: "sms" });
     if (error) return error.status === 429 ? "Too many tries. Wait a minute, then try again." : "That code is wrong or has expired.";
     setPhone("");
-  });
+  }); */
 
   const saveName = step(async (name) => {
     if (!isName(name)) return "Use up to 30 letters or numbers.";
@@ -119,6 +121,7 @@ export function Account({ children }: { children: ReactNode }) {
         <Step key="name" onSubmit={saveName} busy={busy} label="What does your family call you?" button="Save">
           <input name="value" required maxLength={30} autoComplete="name" autoFocus className="field" />
         </Step>
+      /* Phone sign-in
       ) : phone ? (
         <Step
           key="code" onSubmit={checkCode} busy={busy} label={`Enter the 6-digit code for ${phone}`} button="Sign in"
@@ -132,16 +135,17 @@ export function Account({ children }: { children: ReactNode }) {
             name="value" required inputMode="numeric" pattern="\s*[0-9]{6}\s*" autoComplete="one-time-code" autoFocus
             className="field tracking-widest"
           />
-        </Step>
+        </Step> */
       ) : (
         <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5">
           <button onClick={useGoogle} disabled={busy} className="button-quiet flex w-full items-center justify-center gap-3">
             <GoogleLogo /> Continue with Google
           </button>
+          {/* Phone sign-in
           <p className="text-base text-muted">or use your phone</p>
           <Step key="phone" onSubmit={sendCode} busy={busy} label="Your mobile number" button="Send code">
             <input name="value" type="tel" required autoComplete="tel" placeholder="98765 43210" className="field" />
-          </Step>
+          </Step> */}
           <Link href="/privacy" className="link text-base">What Kutumb knows about you</Link>
         </div>
       )}

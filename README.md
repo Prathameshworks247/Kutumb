@@ -124,7 +124,7 @@ cd web && npm install && npm run dev
 2. **Database.** With the [Supabase CLI](https://supabase.com/docs/guides/cli), run `supabase link`, then `supabase db push`. Never run `supabase config push`: the test numbers in `supabase/config.toml` are public.
 3. **Sign-in,** in the Supabase dashboard under Authentication:
    - **Google:** add a client ID and secret under Sign In / Providers, and your site under URL Configuration.
-   - **Phone:** until an SMS provider is set up, only the test numbers listed there can sign in.
+   - **Phone:** switched off for now, because it needs an SMS provider. The code is commented out in `web/app/account.tsx`.
 4. **Start both parts,** in two terminals:
 
    ```bash

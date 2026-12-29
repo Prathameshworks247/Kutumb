@@ -21,7 +21,7 @@ There is one host per call, and the host is also a participant in a bubble.
 ## 3. User flows
 
 ### 3.1 Sign up / onboarding
-1. Sign in with **Google**, or with **phone number + OTP** (Supabase Auth; test numbers only until an SMS provider is set up).
+1. Sign in with **Google**, or with **phone number + OTP** (Supabase Auth; phone is switched off until an SMS provider is set up).
 2. Enter a display name.
 3. **Voice consent screen:** a checkbox stating the voice clone is created by Sarvam and used only inside the user's own family's Kutumb calls. The user cannot continue without it. Store `voice_consent_at`.
 4. **Record voice sample:** read a short on-screen prompt (~15 s) in the browser (MediaRecorder). The user can play it back and re-record.
