@@ -37,6 +37,7 @@ TTS_RATE = 24000
 SILENCE_MS = 400  # 300 split sentences in testing
 PING_SECONDS = 20
 RECV_TIMEOUT = 10
+FIRST_AUDIO_TIMEOUT = 3  # normally under 0.6 s, but a socket sometimes goes silent without an error
 
 _connect_gate = asyncio.Lock()
 
@@ -143,14 +144,16 @@ class CloneVoice:
 
     async def _say(self, text: str) -> AsyncIterator[bytes]:
         finished = False
+        timeout = FIRST_AUDIO_TIMEOUT
         try:
             if self._ws is None:
                 await self._open()
             await self._ws.convert(VoiceCloningSendText(data=VoiceCloningSendTextData(text=text)))
             await self._ws.flush(FlushSignal())
             while True:
-                message = await asyncio.wait_for(self._ws.recv(), RECV_TIMEOUT)
+                message = await asyncio.wait_for(self._ws.recv(), timeout)
                 if isinstance(message, AudioOutput):
+                    timeout = RECV_TIMEOUT
                     yield base64.b64decode(message.data.audio)
                 elif isinstance(message, ErrorResponse):
                     raise RuntimeError(f"voice cloning failed: {message.data.message}")

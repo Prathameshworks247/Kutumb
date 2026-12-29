@@ -21,7 +21,7 @@ class FakeSarvam:
         self.language_updates: list[str] = []
         self.clone_connections = 0
         self.fail_translate = 0  # HTTP status to return, 0 for success
-        self.fail_clone = ""  # "before" or "during" the audio
+        self.fail_clone = ""  # "before" or "during" the audio, or "silent" on the first socket
         self.drop_stt_after_final = False
         self.clone_sockets: list[web.WebSocketResponse] = []
 
@@ -78,6 +78,8 @@ class FakeSarvam:
             elif message["type"] == "flush":
                 if self.fail_clone == "before":
                     await ws.send_json({"type": "error", "data": {"message": "no", "code": 500}})
+                    continue
+                if self.fail_clone == "silent" and ws is self.clone_sockets[0]:
                     continue
                 self.spoken.append((lang, text))
                 text = ""

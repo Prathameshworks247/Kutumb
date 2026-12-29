@@ -153,6 +153,15 @@ async def test_stale_clone_socket_is_replaced(fake, start):
     assert fake.stock == [] and fake.clone_connections == 2
 
 
+async def test_silent_clone_socket_is_replaced_quickly(fake, start, monkeypatch):
+    monkeypatch.setattr(sarvam, "FIRST_AUDIO_TIMEOUT", 0.1)
+    fake.fail_clone = "silent"
+    room = FakeRoom("en-IN")
+    start(room).on_sentence("one")
+    await until(lambda: len(room.heard) == 1, 4)  # well before RECV_TIMEOUT
+    assert fake.stock == [] and fake.clone_connections == 2
+
+
 async def listen(fake, lang, frames):
     heard = []
     queue = asyncio.Queue()
