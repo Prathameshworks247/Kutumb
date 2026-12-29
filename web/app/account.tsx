@@ -169,14 +169,25 @@ function Welcome() {
       <ul aria-label="Languages" className="pearls">
         {Object.entries(LANGUAGES).map(([code, { native }], n) => {
           const [x, y, size] = PEARLS[n];
-          return (
-            <li key={code} lang={code} className="pearl" style={{ "--n": n, "--x": `${x}%`, "--y": `${y}%`, "--size": size } as CSSProperties}>
-              {native}
-            </li>
-          );
+          return <Pearl key={code} lang={code} name={native} style={{ "--n": n, "--x": `${x}%`, "--y": `${y}%`, "--size": size } as CSSProperties} />;
         })}
       </ul>
     </div>
+  );
+}
+
+/** Wobbles under the pointer and pops when tapped, then grows back. Only for fun, so the keyboard skips it. */
+function Pearl({ lang, name, style }: { lang: string; name: string; style: CSSProperties }) {
+  const [popped, setPopped] = useState(false);
+  return (
+    <li
+      lang={lang} data-popped={popped} style={style}
+      onClick={() => setPopped(true)}
+      onAnimationEnd={(event) => event.animationName === "pearl-pop" && setPopped(false)}
+    >
+      <span className="pearl">{name}</span>
+      {popped && Array.from({ length: 10 }, (_, drop) => <i key={drop} aria-hidden style={{ "--drop": drop } as CSSProperties} />)}
+    </li>
   );
 }
 
