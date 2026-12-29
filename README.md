@@ -79,6 +79,16 @@ flowchart LR
   R -->|"English, in Aai's voice"| E["English bubble"]
 ```
 
+### Sarvam products used
+
+| Sarvam product | What it does in Kutumb |
+|---|---|
+| Saaras v4 (`saaras:v4`) | Turns speech into text |
+| Mayura (`mayura:v1`) | Translates each sentence |
+| Sarvam-Translate (`sarvam-translate:v1`) | Translates to and from Assamese |
+| Voice cloning (beta) | Speaks the translation in the speaker's own voice |
+| Bulbul v4 Flash (`bulbul:v4-flash`) | Backup voice, if a cloned one can't be used |
+
 - **About 2 seconds** from someone going quiet to the translation being heard, measured in browser calls with the agent in Mumbai (two calls, four sentences).
 - **Translated once per language, not per listener**, so a bigger bubble costs nothing extra.
 - **LiveKit is the only record of a live call.** Someone who refreshes the page goes back to their bubble.
