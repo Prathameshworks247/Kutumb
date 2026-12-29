@@ -9,11 +9,12 @@ import { hourInIndia } from "@/lib/sky";
 import { NewYear } from "@/app/new-year";
 import { newYearAt } from "@/lib/new-year";
 import { Demo } from "../demo";
+import { allowSound } from "../voice";
 import { VOICES } from "../voices";
 
 const RELATIVES = [
-  { id: "aai", name: "आई", hometown: "Pune", isMe: false, inCall: true },
-  { id: "thatha", name: "தாத்தா", hometown: "Madurai", isMe: false, inCall: true },
+  { id: "aai", name: "Aai", hometown: "Pune", isMe: false, inCall: true },
+  { id: "thatha", name: "Thatha", hometown: "Madurai", isMe: false, inCall: true },
   { id: "meera", name: "Meera", hometown: "Kolkata", isMe: false, inCall: false },
 ];
 
@@ -39,7 +40,7 @@ export function DemoFamily() {
         <div>
           <h2 className="world-title">Demo family</h2>
           <NewYear always={festive} />
-          <p className="world-text">आई and தாத்தா are on a call now.</p>
+          <p className="world-text">Aai and Thatha are on a call now.</p>
         </div>
       )}
       {!(origins && dived) && (
@@ -59,7 +60,10 @@ export function DemoFamily() {
         />
       ) : (
         <div className="card flex flex-col gap-4">
-          <button onClick={() => setOrigins({ ...spots.current })} className="button">Join the demo call</button>
+          <button onClick={() => { allowSound(); setOrigins({ ...spots.current }); }} className="button">Join the demo call</button>
+          <p className="text-base text-muted">
+            Turn your sound on. You&apos;ll hear each person in their own language, then in yours. In a real call you only hear yours. This family and their voices are made by computer.
+          </p>
           <HometownSelect value={hometown} onChange={setHometown} />
           <label className="flex flex-col gap-2">
             Time in India

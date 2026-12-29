@@ -6,7 +6,7 @@
 
 Speak the way you do at home. Your family hears you in their own language, still in your voice.
 
-**[Watch the video](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)** (95 seconds, with sound) · **[Try the demo](https://kutumb-mu.vercel.app/demo/family)** (no sign-in or microphone) · [Open Kutumb](https://kutumb-mu.vercel.app)
+**[Watch the video](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)** (95 seconds, with sound) · **[Try the demo](https://kutumb-mu.vercel.app/demo/family)** (with voices; no sign-in or microphone) · [Open Kutumb](https://kutumb-mu.vercel.app)
 
 ![The map of India dives into a call, and the host drags Meera into Bengali](docs/images/demo.gif)
 

@@ -132,7 +132,7 @@ export function Stage({ people, onMove, loudness, origins = {} }: Props) {
 
   const hint = dragged
     ? over ? `${dragged.name} will hear only ${LANGUAGES[over].name}` : `Drop ${dragged.name} into a language`
-    : waiting.length > 0 ? "Drag them into a language" : "Drag anyone to change what they hear";
+    : waiting.length > 0 ? `Drag ${waiting.length === 1 ? people.find((p) => p.identity === waiting[0])!.name : "them"} into a language` : "Drag anyone to change what they hear";
 
   return (
     <div ref={box} className="stage relative min-h-0 flex-1 select-none" data-dragging={Boolean(drag)} data-arrival={arrival}>
