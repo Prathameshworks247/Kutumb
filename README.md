@@ -6,7 +6,7 @@
 
 Speak the way you do at home. Your family hears you in their own language, still in your voice.
 
-**[Watch the video](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)** (95 seconds, with sound) · **[Try the demo](https://kutumb-mu.vercel.app/demo/family)** (with voices; no sign-in or microphone) · [Open Kutumb](https://kutumb-mu.vercel.app)
+**[Watch the video](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)** (2 minutes, with sound) · **[Try the demo](https://kutumb-mu.vercel.app/demo/family)** (with voices; no sign-in or microphone) · [Open Kutumb](https://kutumb-mu.vercel.app)
 
 ![The map of India dives into a call, and the host drags Meera into Bengali](docs/images/demo.gif)
 
@@ -20,9 +20,9 @@ In Kutumb everyone sits in a **language bubble**. Aai speaks Marathi, and Thatha
 
 ## Watch it work
 
-[![Two phones in a translated call: Aai speaks Marathi and Rohan hears English in her voice 2.2 seconds later](docs/images/demo-video.jpg)](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)
+[![Three screens in one call: Rohan speaks English, and about 2 seconds later Aai hears him in Marathi and Thatha in Tamil, in his own voice](docs/images/demo-video.jpg)](https://drive.google.com/file/d/17kwiq5yR2aBZ6sFSnc32STgYiingX-lu/view?usp=sharing)
 
-A real translated call at its real speed, with a stopwatch on every sentence. Aai and Rohan are played by computer voices.
+A real call between three browsers, at its real speed, showing how long each translation took. Follow the green outline: it marks whose device you are hearing. The family is played by computer voices.
 
 ## A look around
 
