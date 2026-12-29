@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { LANGUAGES } from "@/lib/languages";
+import { HowItWorks } from "./how-it-works";
 import { NewYear } from "./new-year";
 import { isName } from "@/lib/name";
 import { toPhone } from "@/lib/phone";
@@ -161,7 +162,10 @@ function Welcome() {
       <p className="text-balance font-display text-4xl leading-[1.08] tracking-tight sm:text-6xl">Every voice, every language, one family call</p>
       <NewYear />
       <p className="max-w-md text-balance text-muted">Speak the way you do at home. Your family hears you in their own language, still in your voice.</p>
-      <Link href="/demo/family" className="button-quiet">Meet a demo family</Link>
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+        <Link href="/demo/family" className="button-quiet">Meet a demo family</Link>
+        <HowItWorks />
+      </div>
       <ul aria-label="Languages" className="pearls">
         {Object.entries(LANGUAGES).map(([code, { native }], n) => {
           const [x, y, size] = PEARLS[n];

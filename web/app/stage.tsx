@@ -30,6 +30,8 @@ type Props = {
   loudness: (identity: string) => number;
   /** Where people's lamps were on the map, in the window. They lift off from there. */
   origins?: Spots;
+  /** What each bubble is hearing, in its own language. */
+  heard?: Partial<Record<Language, string>>;
 };
 
 const LIFT_OFF_MS = 750;
@@ -37,7 +39,7 @@ const LIFT_OFF_MS = 750;
 const ALL = Object.keys(LANGUAGES) as Language[];
 
 /** Everyone in their language bubble. The host drags people between bubbles, or taps someone to choose. */
-export function Stage({ people, onMove, loudness, origins = {} }: Props) {
+export function Stage({ people, onMove, loudness, origins = {}, heard = {} }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLDialogElement>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
@@ -223,6 +225,18 @@ export function Stage({ people, onMove, loudness, origins = {} }: Props) {
           );
         })}
       </ul>
+      {open.map(({ language }) => {
+        const place = places.bubbles[language];
+        return place && heard[language] && (
+          <p
+            key={language + heard[language]} aria-hidden lang={language} className="heard"
+            data-mine={people.some((p) => p.isMe && languageOf(p) === language)}
+            style={{ left: place.x, top: place.y + place.r * 1.08, width: place.r * 2 }}
+          >
+            <span>{heard[language]}</span>
+          </p>
+        );
+      })}
       {onMove && (
         <p role="status" className="hint" data-active={Boolean(drag)}>{hint}</p>
       )}

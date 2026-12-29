@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HometownSelect } from "@/app/india-map";
+import { HowItWorks } from "@/app/how-it-works";
 import { IndiaWorld, type Spots } from "@/app/india-world";
 import { KeepsakeDialog } from "@/app/keepsake";
 import type { Keepsake } from "@/lib/keepsake";
@@ -62,8 +63,9 @@ export function DemoFamily() {
         <div className="card flex flex-col gap-4">
           <button onClick={() => { allowSound(); setOrigins({ ...spots.current }); }} className="button">Join the demo call</button>
           <p className="text-base text-muted">
-            Turn your sound on. You&apos;ll hear each person in their own language, then in yours. In a real call you only hear yours. This family and their voices are made by computer.
+            Turn your sound on. Everyone hears the call only in the language of the bubble they are in. Listen as each person to hear what they hear. This family and their voices are made by computer.
           </p>
+          <HowItWorks className="link self-start text-base" />
           <HometownSelect value={hometown} onChange={setHometown} />
           <label className="flex flex-col gap-2">
             Time in India

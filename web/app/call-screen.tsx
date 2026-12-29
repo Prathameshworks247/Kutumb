@@ -21,12 +21,16 @@ type Props = {
   /** Where people were on the map, to start from there. */
   origins?: Spots;
   onLeave: () => void;
+  /** What each bubble is hearing, in its own language. */
+  heard?: Partial<Record<Language, string>>;
+  /** What is happening right now, shown in place of the caption. */
+  note?: { doing: string; how: string } | null;
   /** Only the host gets this. */
   onEnd?: () => void;
 };
 
 /** The whole call. Its light rises when someone speaks. */
-export function CallScreen({ title, people, lines, children, onMove, onMute, onLeave, onEnd, loudness, origins }: Props) {
+export function CallScreen({ title, people, lines, children, onMove, onMute, onLeave, onEnd, loudness, origins, heard, note }: Props) {
   const me = people.find((p) => p.isMe);
   const mine = isLanguage(me?.bubble) ? me.bubble : undefined;
   const transcript = useRef<HTMLDialogElement>(null);
@@ -51,9 +55,14 @@ export function CallScreen({ title, people, lines, children, onMove, onMute, onL
       {!mine && !onMove && (
         <p role="status" className="relative px-5 pt-3 text-center text-lg">The host will place you in a language. Until then, listen in.</p>
       )}
-      <div className="relative mx-3 mt-3 flex min-h-0 flex-1 sm:mx-8"><Stage people={people} onMove={onMove} loudness={loudness} origins={origins} /></div>
+      <div className="relative mx-3 mt-3 flex min-h-0 flex-1 sm:mx-8"><Stage people={people} onMove={onMove} loudness={loudness} origins={origins} heard={heard} /></div>
       <div aria-live="polite" className="caption">
-        {recent && (
+        {note ? (
+          <p key={note.doing}>
+            <span className="mb-1 block font-sans text-base text-muted">{note.how}</span>
+            {note.doing}
+          </p>
+        ) : recent && (
           <p key={recent.id + recent.lang} lang={recent.lang}>
             <span className="mb-1 block font-sans text-base text-muted">{recent.speaker}</span>
             <Subtitles text={recent.text} />
