@@ -183,7 +183,7 @@
     .pearls { @apply pointer-events-none absolute inset-x-0 top-0 z-0 mx-auto h-[52rem] max-w-[90rem] p-0; }
     .pearls li { @apply pointer-events-auto absolute; --roam: clamp(20px, 2.4vw, 38px); left: var(--x); top: var(--y); translate: -50% -50%; width: calc(var(--size) * 6.2rem); height: calc(var(--size) * 6.2rem); font-size: calc(var(--size) * 1.3rem); }
     /* The words and buttons stay in front of any bubble they meet. */
-    :has(> .pearls) > :not(.pearls), main:has(.pearls) > :not(.opening, :has(.pearls)) { @apply relative z-[1]; }
+    :has(> .pearls) > :not(.pearls), main:has(.pearls:not([style*="display: none"], [style*="display: none"] *)) > :not(.opening, :has(.pearls)) { @apply relative z-[1]; }
     :has(> .pearls) > p { @apply pointer-events-none; } /* its empty edges would cover bubbles */
   }
   .pearls li:nth-child(even) { animation-direction: reverse; }
