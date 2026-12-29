@@ -100,7 +100,6 @@ export function Demo({ origins, onLeave }: { origins?: Spots; onLeave?: (keepsak
           if (gone) return;
         }
         setTalking(null);
-        setNote(null);
         await wait(900);
         setHeard({});
       }
